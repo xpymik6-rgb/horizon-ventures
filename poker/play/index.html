@@ -31,6 +31,8 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-se
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:12px}
 h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0;font-weight:800}
 #info{color:var(--mut)}
+.snd{width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;align-self:center}
+.snd .x{display:none}.snd[aria-pressed="false"] .x{display:inline}.snd[aria-pressed="false"] .w{display:none}.snd[aria-pressed="false"]{opacity:.6}
 .wrap{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .tbl{position:relative;border:clamp(10px,1.6vw,16px) solid var(--rail);border-radius:46%/42%;background:radial-gradient(ellipse at 50% 40%,var(--felt1),var(--felt2) 75%);box-shadow:inset 0 0 0 3px #00000040,0 0 0 2px #8a5230,0 14px 0 #0b0704,0 18px 40px #000a;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:10px;padding:clamp(18px,3vw,30px) 12px;min-height:420px}
@@ -123,7 +125,7 @@ h1{font-size:20px}
 </head>
 <body>
 <div class="app">
-<header><h1>Покер с солвером</h1><div id="info">Техасский холдем один на один</div><div class="top"><button data-install hidden>Установить</button><a href="/poker/">О приложении</a></div></header>
+<header><h1>Покер с солвером</h1><div id="info">Техасский холдем один на один</div><div class="top"><button data-install hidden>Установить</button><a href="/poker/">О приложении</a><button id="snd" class="snd" aria-pressed="true" aria-label="Звук" title="Звук"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="x" d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></header>
 <div class="wrap">
 <main>
 <section class="tbl" aria-label="Стол">
@@ -580,9 +582,98 @@ let lastBoardLen = 0, lastHand = 0, lastRev = -1, lastBets = [0, 0];
 // стопка фишек банка: чем больше банк, тем выше
 const stack = v => { if (v <= 0) return ''; const n = clamp(Math.ceil(v / 100), 1, 5); let h = ''; for (let i = 0; i < n; i++) h += `<span class="chip c${i % 3 + 1}"></span>`; return `<span class="stk">${h}</span>`; };
 
+// ---------- Звуки ----------
+// Звук синтезируется в браузере (Web Audio), без файлов. Включается после первого касания экрана.
+const Snd = (() => {
+  let ac = null, out = null, noise = null;
+  let on = true;
+  try { on = localStorage.getItem('poker-sound') !== 'off'; } catch (e) {}
+  function unlock() {
+    if (!ac) {
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+      ac = new A(); out = ac.createGain(); out.gain.value = .55;
+      const comp = ac.createDynamicsCompressor(); out.connect(comp); comp.connect(ac.destination);
+      noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+  }
+  // после первого касания контекст может ещё «просыпаться»: звук встанет в очередь и прозвучит сразу
+  const ok = () => on && ac && ac.state !== 'closed';
+  // короткий шум через фильтр: шелест карты, свист сброса
+  function hiss(t, dur, f1, f2, q, vol, type = 'bandpass') {
+    const s = ac.createBufferSource(); s.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+  }
+  // тон с затуханием: фишки, стук, мелодия
+  function tone(t, fr, dur, vol, type = 'sine', fr2) {
+    const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(fr, t);
+    if (fr2) o.frequency.exponentialRampToValueAtTime(fr2, t + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .003); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .02);
+  }
+  const now = d => ac.currentTime + (d || 0);
+  // одна карта ложится на сукно
+  function card1(t) { hiss(t, .07, 5200, 1800, 1.2, .5); hiss(t + .045, .05, 900, 400, .8, .25, 'lowpass'); }
+  // одна фишка: керамический щелчок из нескольких высоких частот
+  function chip1(t, v = 1) { const b = 1 + (Math.random() - .5) * .12; for (const [f, a] of [[2650, .16], [4100, .1], [6300, .06]]) tone(t, f * b, .06 + Math.random() * .03, a * v, 'triangle'); hiss(t, .02, 7000, 4000, 1, .12 * v); }
+  const api = {
+    get on() { return on; },
+    set(v) { on = v; try { localStorage.setItem('poker-sound', v ? 'on' : 'off'); } catch (e) {} if (v) unlock(); },
+    unlock,
+    shuffle(d = 0) { if (!ok()) return; const t = now(d); for (let i = 0; i < 16; i++) hiss(t + i * .028 + Math.random() * .008, .03, 4500, 2500, 1.5, .18 + Math.random() * .1); },
+    cards(n, d = 0, gap = .09) { if (!ok()) return; for (let i = 0; i < n; i++) card1(now(d + i * gap)); },
+    chips(n = 3, d = 0) { if (!ok()) return; for (let i = 0; i < n; i++) chip1(now(d + i * .045 + Math.random() * .02), i === n - 1 ? 1.2 : .8); },
+    knock(d = 0) { if (!ok()) return; for (const k of [0, .13]) { const t = now(d + k); tone(t, 150, .1, .55, 'sine', 70); hiss(t, .04, 600, 300, .7, .3, 'lowpass'); } },
+    fold(d = 0) { if (!ok()) return; const t = now(d); hiss(t, .28, 700, 3200, 1.4, .3); card1(t + .2); },
+    flip(d = 0) { if (!ok()) return; for (const k of [0, .12]) { const t = now(d + k); hiss(t, .09, 2500, 6000, 1, .4); } },
+    turn(d = 0) { if (!ok()) return; const t = now(d); tone(t, 880, .22, .09); tone(t + .07, 1320, .25, .06); },
+    win(big, d = 0) { if (!ok()) return; const t = now(d); const ns = big ? [523, 659, 784, 1047, 1319] : [523, 659, 784, 1047]; ns.forEach((f, i) => { tone(t + i * .09, f, .5, .13, 'triangle'); tone(t + i * .09, f * 2, .3, .03); }); for (let i = 0; i < (big ? 10 : 6); i++) chip1(t + .3 + i * .05 + Math.random() * .02, .7); },
+    lose(big, d = 0) { if (!ok()) return; const t = now(d); (big ? [392, 330, 262, 196] : [392, 311]).forEach((f, i) => tone(t + i * .16, f, .45, .1, 'triangle')); },
+    tie(d = 0) { if (!ok()) return; const t = now(d); tone(t, 523, .35, .1, 'triangle'); tone(t + .12, 523, .35, .08, 'triangle'); }
+  };
+  if (DOM) for (const e of ['pointerdown', 'keydown', 'touchstart']) document.addEventListener(e, unlock, { passive: true });
+  return api;
+})();
+
+let lastHistLen = 0, lastResKey = '';
+// звуки по тому, что изменилось с прошлого показа стола
+function sounds(inHand) {
+  const fresh = S.handNo !== lastHand;
+  if (fresh) {
+    lastHistLen = S.hist.length;
+    if (inHand) { Snd.shuffle(); Snd.cards(4, .45, .1); Snd.chips(2, .95); }
+  } else if (inHand) {
+    for (let i = lastHistLen; i < S.hist.length; i++) {
+      const h = S.hist[i];
+      if (h.t === 'fold') Snd.fold();
+      else if (h.t === 'check') Snd.knock();
+      else if (h.t === 'call') Snd.chips(3);
+      else if (h.t === 'raise') Snd.chips(S.stacks[h.p] === 0 ? 8 : 5);
+    }
+    const grew = S.board.length - lastBoardLen;
+    const act = S.hist.length > lastHistLen;
+    if (grew > 0) Snd.cards(grew, act ? .35 : 0);
+    if (S.reveal && lastRev !== S.handNo) Snd.flip(act ? .3 : 0);
+    if (S.phase === 'bet' && S.toAct === 0 && act && S.hist[S.hist.length - 1].p === 1 && grew <= 0) Snd.turn(.35);
+    lastHistLen = S.hist.length;
+  }
+  const rk = S.handNo + '|' + S.result;
+  if ((S.phase === 'between' || S.phase === 'over') && S.result && rk !== lastResKey) {
+    const big = S.phase === 'over', d = S.reveal ? .6 : .35;
+    if (S.win === 0) Snd.win(big, d); else if (S.win === 1) Snd.lose(big, d); else Snd.tie(d);
+  }
+  lastResKey = rk;
+}
+
 function render() {
   if (!DOM) return;
   const inHand = S.street !== 'idle' && S.handNo > 0;
+  sounds(inHand);
+  const sb = $('snd'); if (sb) sb.setAttribute('aria-pressed', Snd.on ? 'true' : 'false');
   $('info').textContent = S.handNo ? `Раздача ${S.handNo} · блайнды ${S.sb}/${S.bb}` : 'Техасский холдем один на один';
   $('st0').textContent = S.stacks[0]; $('st1').textContent = S.stacks[1];
   $('d0').innerHTML = inHand && S.dealer === 0 ? '<span class="dl" title="Баттон">D</span>' : '';
@@ -691,6 +782,7 @@ function start(d) {
     else if (b.id === 'bR') act(0, 'raise', +$('amt').value);
     else if (b.dataset.v) { $('amt').value = b.dataset.v; setRaiseLabel(); }
   });
+  $('snd').addEventListener('click', () => { Snd.set(!Snd.on); render(); if (Snd.on) Snd.chips(2, .05); });
   ctl.addEventListener('input', e => { if (e.target.id === 'amt') setRaiseLabel(); });
   $('bReset').addEventListener('click', () => { newGame(S); save(); render(); });
   $('hintOn').addEventListener('change', e => { S.showHint = e.target.checked; save(); render(); });
