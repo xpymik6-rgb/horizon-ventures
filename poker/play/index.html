@@ -1591,7 +1591,8 @@ function drAnswer(j) {
   saveDr(); if (Snd.on) ok ? Snd.chips(2, .02) : 0;
 }
 // ---------- Тренажёр после флопа: решения солвера на трёх улицах, посчитаны заранее на 37 флопах ----------
-let PF = null, PFload = null;
+let PF = null, PFload = null, PFnx = null;
+const PFF = {}, PFW = {};
 const PFC = []; for (let a = 0; a < 52; a++) for (let b = a + 1; b < 52; b++) PFC.push([a, b]);
 const pfCard = s => '23456789TJQKA'.indexOf(s[0]) * 4 + 'shdc'.indexOf(s[1]);
 const f1 = x => String(Math.round(x * 10) / 10).replace('.', ',');
@@ -1609,10 +1610,18 @@ const PFS = {
 };
 function pfLoad() {
   if (PF || PFload || !DOM) return;
-  PFload = fetch('postflop.json').then(r => r.ok ? r.json() : Promise.reject(new Error('нет файла')))
-    .then(j => { PF = j; if (SH.view === 'drill' && SH.dm === 'pf') renderSheet(); })
+  // сначала короткий список флопов, решения по флопу подгружаются, когда он выпал
+  PFload = fetch('pf/index.json').then(r => r.ok ? r.json() : Promise.reject(new Error('нет файла')))
+    .then(j => { PF = j; pfPre(); if (SH.view === 'drill' && SH.dm === 'pf') renderSheet(); })
     .catch(() => { PFload = 'err'; if (SH.view === 'drill' && SH.dm === 'pf') renderSheet(); });
 }
+function pfGet(b) {
+  if (PFF[b]) return Promise.resolve(PFF[b]);
+  return PFW[b] || (PFW[b] = fetch('pf/' + b + '.json').then(r => r.ok ? r.json() : Promise.reject(new Error('нет флопа')))
+    .then(j => (PFF[b] = j)).catch(e => { delete PFW[b]; throw e; }));
+}
+// следующий случайный флоп качаем заранее, пока человек думает над текущим
+function pfPre() { if (!PF || !DOM) return; PFnx = pick(PF.fl).b; pfGet(PFnx).catch(() => {}); }
 function pfAct(l, sp) {
   if (l === 'X') return 'Чек';
   if (l === 'B33') return `Ставка ⅓ банка (${f1(sp.pot / 3)}bb)`;
@@ -1630,7 +1639,15 @@ function pfFreq(fl, node, j) {
   f.push(Math.max(0, Math.round(left * 50) / 50)); return f;
 }
 function pfDeal(spot) {
-  const fls = PF.fl, fl = (spot.f !== '*' && fls.find(x => x.b === spot.f)) || pick(fls);
+  let b0 = spot.f !== '*' && PF.fl.some(x => x.b === spot.f) ? spot.f : null;
+  if (!b0) { const ready = PF.fl.filter(x => PFF[x.b]); b0 = PFnx && PFF[PFnx] ? PFnx : ready.length && !DOM ? pick(ready).b : PFnx || pick(PF.fl).b; }
+  const fl = PFF[b0];
+  if (!fl) {
+    pfGet(b0).then(() => { if (SH.p && SH.p.wait === b0) { SH.p = pfDeal(spot); if (SH.view === 'drill' && SH.dm === 'pf') renderSheet(); } })
+      .catch(() => { if (SH.p && SH.p.wait === b0) { SH.p.err = 1; if (SH.view === 'drill' && SH.dm === 'pf') renderSheet(); } });
+    return { spot, wait: b0 };
+  }
+  if (b0 === PFnx) pfPre();
   const cand = Object.keys(PFS).filter(n => (spot.st === '*' || PFS[n].st === +spot.st) && (spot.me === '*' || PFS[n].me === +spot.me));
   const node = pick(cand.length ? cand : Object.keys(PFS)), sp = PFS[node];
   const b = fl.b.match(/../g).map(pfCard), board = [...b, ...(sp.st > 0 ? [pfCard(fl.t)] : []), ...(sp.st > 1 ? [pfCard(fl.r)] : [])];
@@ -1666,7 +1683,9 @@ function pfMade(h, board) {
 const cdH = c => `<div class="cd ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : ''}"><span class="k">${RK[c >> 2]}<small>${SU[c & 3]}</small></span><i>${SU[c & 3]}</i></div>`;
 function pfView() {
   if (!PF) { pfLoad(); return `<p class="lead">${PFload === 'err' ? 'Не получилось загрузить решения после флопа. Проверь интернет и открой вкладку ещё раз.' : 'Загружаю решения солвера после флопа…'}</p>`; }
-  const q = SH.p || (SH.p = pfDeal({ st: '*', me: '*', f: '*' })), sp = PFS[q.node], fl = PF.fl.find(x => x.b === q.fl);
+  const q = SH.p || (SH.p = pfDeal({ st: '*', me: '*', f: '*' }));
+  if (q.wait) return `<p class="lead">${q.err ? 'Не получилось загрузить этот флоп. Проверь интернет и нажми «Следующая рука».' : 'Загружаю решение солвера для флопа…'}</p>${q.err ? '<div class="nav"><button class="hot" data-pn="1">Следующая рука →</button></div>' : ''}`;
+  const sp = PFS[q.node], fl = PFF[q.fl];
   const f = pfFreq(fl, q.node, q.j), acts = fl.n[q.node].a.split(','), mxf = Math.max(...f);
   const pc = DR.pn ? Math.round(DR.pok / DR.pn * 100) + '%' : '—';
   let h = `<p class="mut" style="margin:2px 0">Решено после флопа: ${DR.pn} · верно ${pc} · серия ${DR.prun} · лучшая серия ${DR.pbest}</p>`;
@@ -1692,8 +1711,8 @@ function pfView() {
   return h;
 }
 function pfAnswer(j) {
-  const q = SH.p; if (!q || q.a != null) return;
-  const fl = PF.fl.find(x => x.b === q.fl), f = pfFreq(fl, q.node, q.j), mxf = Math.max(...f); q.a = j;
+  const q = SH.p; if (!q || q.wait || q.a != null) return;
+  const fl = PFF[q.fl], f = pfFreq(fl, q.node, q.j), mxf = Math.max(...f); q.a = j;
   const ok = f[j] >= .35 || f[j] >= mxf * .8;
   DR.pn++; if (ok) { DR.pok++; DR.prun++; DR.pbest = Math.max(DR.pbest, DR.prun); } else DR.prun = 0;
   saveDr(); if (Snd.on) ok ? Snd.chips(2, .02) : 0;
@@ -2482,7 +2501,7 @@ if (DOM) {
 } else {
   // режим проверки в node: солвер против солвера
   start({});
-  globalThis.__poker = { mNew, mStartHand, mAct, mPol, mBotPol, mEq, mPos, setTable, get M() { return M; }, set M(v) { M = v; }, get HIST() { return HIST; }, gridView, drillView, drDeal, drAnswer, pfDeal, pfView, pfAnswer, pfMade, pfFreq, PFS, setPF: v => { PF = v; }, importData, setSHk: (k, v) => { SH[k] = v; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, Music, exploitAdj, resetProf, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
+  globalThis.__poker = { mNew, mStartHand, mAct, mPol, mBotPol, mEq, mPos, setTable, get M() { return M; }, set M(v) { M = v; }, get HIST() { return HIST; }, gridView, drillView, drDeal, drAnswer, pfDeal, pfView, pfAnswer, pfMade, pfFreq, PFS, setPF: v => { PF = { v: 1, fl: v.fl.map(({ b, t, r }) => ({ b, t, r })) }; v.fl.forEach(f => { PFF[f.b] = f; }); }, importData, setSHk: (k, v) => { SH[k] = v; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, Music, exploitAdj, resetProf, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
 }
 }
 </script>
