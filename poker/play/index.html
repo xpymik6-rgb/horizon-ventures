@@ -7,7 +7,7 @@
 <meta name="description" content="Играть в техасский холдем один на один против соперника, который играет по солверу. Подсказка показывает, как сыграть руку правильно. Бесплатно, без денег и регистрации.">
 <link rel="canonical" href="https://horizonventures.app/poker/play/">
 <link rel="manifest" href="/poker/manifest.webmanifest">
-<meta name="theme-color" content="#1d130c">
+<meta name="theme-color" content="#0b0a08">
 <link rel="icon" type="image/png" href="/poker/icons/favicon-48.png">
 <link rel="apple-touch-icon" href="/poker/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,100 +19,104 @@
 <meta property="og:image" content="https://horizonventures.app/poker/og.png">
 <meta property="og:url" content="https://horizonventures.app/poker/play/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#1d130c;--ink:#f6efe3;--mut:#cbbfa9;--felt1:#1c7a4c;--felt2:#0b3d27;--rail:#6e3f22;--red:#e23b3b;--cream:#f3e3b5;--line:#3a2818}
+:root{color-scheme:dark;font-variant-numeric:lining-nums tabular-nums;--bg:#0b0a08;--ink:#efe6d2;--mut:#a39a88;--felt1:#16533f;--felt2:#061c16;--rail:#1c140e;--red:#c9a45c;--cream:#e8cf94;--gold:#c9a45c;--line:#2b251c;--panel:#14110d;--serif:'Cormorant Garamond',Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+body{background:radial-gradient(ellipse 120% 70% at 50% 0,#17130e,var(--bg) 70%) fixed;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:lining-nums tabular-nums}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 35%,transparent 55%,#0009 100%);z-index:-1}
 .app{max-width:1240px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,3vw,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,3vw,env(safe-area-inset-left))}
 .top{margin-left:auto;display:flex;gap:8px;align-items:center}.top a{color:var(--cream);font-weight:600;min-height:44px;display:inline-flex;align-items:center;padding:0 6px}
 [data-install][hidden]{display:none}
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:12px}
-h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0;font-weight:800}
+h1{font-family:var(--serif);font-size:clamp(28px,4.2vw,44px);line-height:1.05;margin:0;font-weight:700;letter-spacing:.01em;background:linear-gradient(180deg,#f3e2b3,#c9a45c 60%,#9c7b3e);-webkit-background-clip:text;background-clip:text;color:transparent}
 #info{color:var(--mut)}
 .hb{min-height:44px;padding:0 14px;border-radius:999px;align-self:center;display:inline-flex;align-items:center;gap:6px}
 .snd{width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;align-self:center}
+.snd[aria-pressed="false"]#mus{opacity:.55}#mus[aria-pressed="true"]{color:var(--gold);border-color:#c9a45c66}
 .snd .x{display:none}.snd[aria-pressed="false"] .x{display:inline}.snd[aria-pressed="false"] .w{display:none}.snd[aria-pressed="false"]{opacity:.6}
 .wrap{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
-.tbl{position:relative;border:clamp(10px,1.6vw,16px) solid var(--rail);border-radius:46%/42%;background:radial-gradient(ellipse at 50% 40%,var(--felt1),var(--felt2) 75%);box-shadow:inset 0 0 0 3px #00000040,0 0 0 2px #8a5230,0 14px 0 #0b0704,0 18px 40px #000a;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:10px;padding:clamp(18px,3vw,30px) 12px;min-height:420px}
-.tbl::before{content:'';position:absolute;inset:10px;border-radius:inherit;border:2px solid #ffffff1c;pointer-events:none}
+.tbl{position:relative;border:clamp(12px,1.8vw,18px) solid var(--rail);border-radius:46%/42%;background:radial-gradient(ellipse 60% 45% at 50% 38%,#ffe9b81c,transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at 50% 42%,var(--felt1),var(--felt2) 78%);box-shadow:inset 0 0 0 1px #c9a45c66,inset 0 0 40px #000a,0 0 0 1px #2e2219,0 0 0 2px #c9a45c40,0 2px 0 3px #0a0705,0 24px 60px #000d;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:10px;padding:clamp(18px,3vw,30px) 12px;min-height:420px}
+.tbl::before{content:'';position:absolute;inset:12px;border-radius:inherit;border:1px solid #c9a45c3a;pointer-events:none}
 .seat{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
-.who{display:flex;align-items:center;gap:10px;background:#0008;border-radius:999px;padding:4px 14px 4px 4px}
-.who b{font-weight:600}.who span{color:var(--cream);font-weight:600}
-.ava{width:40px;height:40px;flex:none}
+.who{display:flex;align-items:center;gap:10px;background:#0a0907cc;border:1px solid #c9a45c30;border-radius:999px;padding:4px 16px 4px 4px;box-shadow:0 4px 14px #0007}
+.who b{font-weight:500;letter-spacing:.02em}.who span{color:var(--cream);font-weight:600}
+.ava{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#2a221a,#0e0b08);box-shadow:inset 0 0 0 1.5px var(--rc,#c9a45c),inset 0 0 0 3px #0e0b08,inset 0 0 0 3.6px #c9a45c55;font:700 21px/1 var(--serif);color:#e8cf94}
+.ava.l0{--rc:#a0704a}.ava.l1{--rc:#b9bcc2}.ava.me{color:#efe6d2}
 .who .dl{color:#111}
-.dl{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#111;font-size:13px;font-weight:800}
+.dl{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:linear-gradient(180deg,#f6efe0,#d9ccb0);color:#1a1208;font:700 13px/1 var(--serif);box-shadow:0 0 0 1px #c9a45c,0 2px 4px #0008}
 .cards{display:flex;gap:6px}
-.cd{--w:clamp(50px,8vw,68px);position:relative;flex:none;width:var(--w);height:calc(var(--w)*1.4);border-radius:8px;background:linear-gradient(160deg,#fff,#ece6da);color:#16110c;box-shadow:0 3px 0 #0005,0 4px 10px #0006;line-height:1;transition:transform .25s,filter .25s,box-shadow .25s}
-.cd .k{position:absolute;left:calc(var(--w)*.09);top:calc(var(--w)*.08);display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:calc(var(--w)*.4);letter-spacing:-.04em}
+.cd{--w:clamp(50px,8vw,68px);position:relative;flex:none;width:var(--w);height:calc(var(--w)*1.4);border-radius:8px;background:linear-gradient(160deg,#fbf7ee,#ebe2cd);color:#15120e;box-shadow:0 1px 0 #0004,0 6px 14px #0008;line-height:1;transition:transform .25s,filter .25s,box-shadow .25s}
+.cd .k{position:absolute;left:calc(var(--w)*.09);top:calc(var(--w)*.08);display:flex;flex-direction:column;align-items:center;font-family:var(--serif);font-weight:700;font-size:calc(var(--w)*.4);letter-spacing:-.04em}
+.cd .k{font-variant-numeric:lining-nums}.stats b,.res,.dl{font-variant-numeric:lining-nums}
 .cd .k small{font-size:calc(var(--w)*.27);margin-top:1px}
 .cd i{position:absolute;right:calc(var(--w)*.08);bottom:calc(var(--w)*.04);font-style:normal;font-size:calc(var(--w)*.56)}
-.cd.r{color:#c62828}
-.cd.bk{background:repeating-linear-gradient(45deg,#9d2a2a 0 6px,#7c1f1f 6px 12px);border:3px solid #fff}
-.cd.em{background:#ffffff0a;box-shadow:none;border:2px dashed #ffffff2a}
+.cd.r{color:#a3262f}
+.cd.bk{background:radial-gradient(circle at 50% 50%,#c9a45c55 0 7%,transparent 8%),repeating-linear-gradient(45deg,#ffffff0b 0 1px,transparent 1px 8px),repeating-linear-gradient(-45deg,#ffffff0b 0 1px,transparent 1px 8px),linear-gradient(160deg,#5a1520,#3a0c13);box-shadow:inset 0 0 0 3px #3a0c13,inset 0 0 0 4px #c9a45c,0 6px 14px #0008}
+.cd.em{background:#ffffff05;box-shadow:none;border:1px solid #c9a45c22}
 .idle .seat .cd.em{visibility:hidden}
-.cd.deck{box-shadow:2px 2px 0 #f3eadb,4px 4px 0 #7c1f1f,6px 6px 0 #f3eadb,0 8px 16px #0009}
-.cd.win{transform:translateY(-7px);box-shadow:0 0 0 3px var(--cream),0 10px 20px #000a}
+.cd.deck{box-shadow:inset 0 0 0 3px #3a0c13,inset 0 0 0 4px #c9a45c,2px 2px 0 #3a0c13,3px 3px 0 #c9a45c88,5px 5px 0 #3a0c13,6px 6px 0 #c9a45c88,0 10px 18px #0009}
+.cd.win{transform:translateY(-7px);box-shadow:0 0 0 2px var(--gold),0 0 22px #c9a45c66,0 10px 20px #000a}
 .cd.dim{filter:brightness(.5) saturate(.6)}
 .mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
-.pot{display:inline-flex;align-items:center;gap:8px;background:#0009;border-radius:999px;padding:4px 16px 4px 8px;color:var(--cream);font-weight:600;min-height:34px}
+.pot{display:inline-flex;align-items:center;gap:8px;background:#0a0907cc;border:1px solid #c9a45c40;letter-spacing:.03em;border-radius:999px;padding:4px 16px 4px 8px;color:var(--cream);font-weight:600;min-height:34px}
 .stk{display:inline-flex;flex-direction:column-reverse;padding-top:2px}.stk .chip+.chip{margin-bottom:-17px}
 .bet{display:inline-flex;align-items:center;gap:6px;color:var(--cream);font-weight:600;min-height:24px}
-.chip{--c:#d32f2f;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,var(--c) 0 38%,#fff 39% 45%,transparent 46%),repeating-conic-gradient(var(--c) 0 30deg,#fff 30deg 45deg);box-shadow:0 2px 0 #0008,inset 0 0 0 1px #0004;flex:none}
-.chip.c2{--c:#2b5fa8}.chip.c3{--c:#26211d}
-.say{background:#fff;color:#1a120c;border-radius:14px;padding:6px 12px;font-size:15px;max-width:260px;position:relative}
-.res{background:#000c;border:1px solid #f3e3b555;border-radius:12px;padding:8px 18px;font-weight:600;font-size:17px;text-align:center;color:var(--cream);max-width:340px}
+.chip{--c:#7a1f2b;--e:#e9e0cc;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,var(--c) 0 40%,#c9a45c 41% 44%,var(--c) 45% 62%,transparent 63%),repeating-conic-gradient(var(--c) 0 45deg,var(--e) 45deg 60deg);box-shadow:0 2px 0 #0009,0 3px 6px #0007,inset 0 0 0 1px #0005;flex:none}
+.chip.c2{--c:#1f2e4a}.chip.c3{--c:#151311}
+.say{background:#0d0b09c0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid #c9a45c40;color:var(--ink);border-radius:14px;padding:6px 14px;font-size:15px;font-style:italic;max-width:260px;position:relative}
+.res{background:#0a0907e6;border:1px solid #c9a45c66;border-radius:12px;padding:8px 20px;font-family:var(--serif);font-weight:700;font-size:20px;line-height:1.25;box-shadow:0 10px 30px #000a;text-align:center;color:var(--cream);max-width:340px}
 .hn{color:var(--cream);font-size:15px;min-height:22px}
 .ctl{margin-top:22px;display:flex;flex-direction:column;gap:10px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
-button{font:inherit;font-weight:600;min-height:46px;padding:0 16px;border-radius:10px;border:0;background:#3b2a1c;color:var(--ink);cursor:pointer;line-height:1.15;transition:transform .08s,background .15s;-webkit-tap-highlight-color:transparent}
-button:active:not([disabled]){transform:scale(.96)}
+button{font:inherit;font-weight:600;min-height:46px;padding:0 16px;border-radius:10px;border:1px solid #ffffff10;background:#1d1914;color:var(--ink);cursor:pointer;line-height:1.15;letter-spacing:.01em;transition:transform .08s,background .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
+button:active:not([disabled]){transform:scale(.97)}
 button small{display:block;font-size:12px;font-weight:400;opacity:.85}
-#bF{background:#231711;box-shadow:inset 0 0 0 2px #5e4d3f}#bF:hover{background:#2e1f16}
-#bC{background:#1f7a4a}#bC:hover{background:#25915a}
-button:hover{background:#4c3624}
+#bF{background:transparent;border-color:#4a4134;color:#cfc6b4}#bF:hover{background:#1d1914}
+#bC{background:linear-gradient(180deg,#23795a,#1a5d45);border-color:#2f8a68;color:#f6f1e4}#bC:hover{background:#23795a}
+button:hover{background:#28231c}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
-button.hot{background:#d32f2f;color:#fff}button.hot:hover{background:#e03a39}
+button.hot{background:linear-gradient(180deg,#e3c47f,#b08a44);color:#1a1208;border-color:#e8cf94;box-shadow:0 4px 14px #c9a45c33}button.hot:hover{background:linear-gradient(180deg,#ecd08f,#bf9750);box-shadow:0 6px 18px #c9a45c55}
 button.big{flex:1;min-width:140px}
 button[disabled]{opacity:.5;cursor:default}
 .sz{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .szb{display:flex;gap:6px;flex:1 1 auto}
 .szb button{flex:1;min-height:40px;padding:0 8px;font-size:15px}
-input[type=range]{flex:1 1 160px;accent-color:#d32f2f;height:40px;margin:0}
+input[type=range]{flex:1 1 160px;accent-color:#c9a45c;height:40px;margin:0}
 .hl{display:none;font-size:14px;color:var(--mut);text-align:center}.hl b{color:var(--cream);font-weight:600}
 .wait{color:var(--mut);min-height:46px;display:flex;align-items:center}
 aside{display:flex;flex-direction:column;gap:14px}
-.box{background:#2a1c12;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.box h2{font-size:18px;margin:0 0 8px}
+.box{background:linear-gradient(180deg,#17130f,var(--panel));border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px #0006}
+.box h2{font-size:12.5px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold);font-weight:600}
 .opt{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;align-items:center;gap:8px;margin:6px 0;font-size:15px}
 .bar{height:12px;border-radius:6px;background:#ffffff14;overflow:hidden}.bar i{display:block;height:100%;background:var(--cream)}
-.opt.top .bar i{background:var(--red)}
+.opt.top .bar i{background:linear-gradient(90deg,#b08a44,#e8cf94)}
 .mut{color:var(--mut);font-size:14px}
 ol.log{margin:0;padding-left:20px;max-height:260px;overflow:auto;font-size:15px}
-ol.log li.bad{color:#ffb4a8}
+ol.log li.bad{color:#e08a7e}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
-.stats b{display:block;font-size:24px;color:var(--cream)}
+.stats b{display:block;font:600 26px/1.15 Inter,system-ui,sans-serif;letter-spacing:-.01em;color:var(--cream)}
 .stats span{font-size:13px;color:var(--mut)}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
 details li{margin:2px 0}
 label.ck{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
-label.ck input{width:20px;height:20px;accent-color:var(--red)}
+label.ck input{width:20px;height:20px;accent-color:var(--gold)}
 .fb{margin-top:10px;padding:8px 10px;border-radius:10px;background:#ffffff0d;font-size:14px;line-height:1.4}
-.mk{font-weight:800;display:inline-block;min-width:1.2em}.mk.g{color:#7fd89a}.mk.m{color:#f3d27a}.mk.b{color:#ff8a7a}
-.gsum{background:#000a;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.45;text-align:center}
+.mk{font-weight:700;display:inline-block;min-width:1.2em}.mk.g{color:#8fcf9f}.mk.m{color:#e8cf94}.mk.b{color:#e08a7e}
+.gsum{background:#0a0907cc;border:1px solid #c9a45c30;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.45;text-align:center}
 .sheet{position:fixed;inset:0;z-index:50;background:#000b;display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
-.sh-in{width:min(760px,100%);max-height:92vh;overflow:auto;background:#2a1c12;border:1px solid var(--line);border-radius:18px 18px 0 0;padding:12px 16px max(18px,env(safe-area-inset-bottom))}
+.sh-in{width:min(760px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:12px 16px max(18px,env(safe-area-inset-bottom))}
 @media(min-width:901px){.sheet{align-items:center}.sh-in{border-radius:18px;max-height:86vh}}
-.sh-top{display:flex;align-items:center;gap:8px;position:sticky;top:-12px;background:#2a1c12;padding:6px 0 10px;z-index:1}
-.tabs{display:flex;gap:6px;flex:1}.tabs button{min-height:40px;padding:0 14px}.tabs button[aria-selected="true"]{background:var(--cream);color:#1a120c}
+.sh-top{display:flex;align-items:center;gap:8px;position:sticky;top:-12px;background:var(--panel);padding:6px 0 10px;z-index:1}
+.tabs{display:flex;gap:6px;flex:1}.tabs button{min-height:40px;padding:0 14px}.tabs button[aria-selected="true"]{background:linear-gradient(180deg,#e3c47f,#b08a44);color:#1a1208}
 .shx{width:44px;padding:0;border-radius:50%}
-.hrow{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;margin:4px 0;padding:6px 10px;min-height:52px;background:#3b2a1c}
+.hrow{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;margin:4px 0;padding:6px 10px;min-height:52px;background:#1d1914}
 .hrow .n{color:var(--mut);font-size:14px}.hrow .cs{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.hrow .bd{color:var(--mut);font-size:14px}
-.net{font-weight:800;text-align:right}.net.p{color:#7fd89a}.net.m{color:#ff8a7a}.net small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
-.mc{display:inline-block;background:#f6efe3;color:#16110c;border-radius:5px;padding:1px 4px;margin:0 2px 0 0;font-weight:800;font-size:14px;line-height:1.25}.mc.r{color:#c62828}
+.net{font-weight:700;text-align:right}.net.p{color:#8fcf9f}.net.m{color:#e08a7e}.net small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.mc{display:inline-block;background:#f6efe0;color:#15120e;border-radius:5px;padding:1px 4px;margin:0 2px 0 0;font-weight:700;font-size:14px;line-height:1.25}.mc.r{color:#a3262f}
 .st{margin:14px 0 4px;font-weight:600;color:var(--cream)}
 .al{margin:3px 0 3px 4px;font-size:15px}.al.me{background:#ffffff0a;border-radius:10px;padding:6px 10px;margin-left:0}
 .al .why{display:block;font-size:13.5px;color:var(--mut);margin-top:2px}
@@ -122,30 +126,34 @@ label.ck input{width:20px;height:20px;accent-color:var(--red)}
 .cmp{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3em;gap:6px 8px;align-items:center;font-size:14px}
 .cmp .bar{height:9px}.cmp .bar.s i{background:var(--mut)}
 .lead{font-size:15px;margin:6px 0}.lead b{color:var(--cream)}
-.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;min-height:44px;padding:0 10px}.seg button[aria-pressed="true"]{background:var(--cream);color:#1a120c}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;min-height:44px;padding:0 10px}.seg button[aria-pressed="true"]{background:linear-gradient(180deg,#e3c47f,#b08a44);color:#1a1208;border-color:#e8cf94}
 .ctl .seg{margin-top:8px}.ctl .seg button{min-height:40px;font-size:15px}
 @media(min-width:901px){.ctl .seg{display:none}}
+.mrow{display:flex;gap:10px;align-items:center}.mrow button{min-width:120px}.mrow input{flex:1}
+#musT[aria-pressed="true"]{background:linear-gradient(180deg,#e3c47f,#b08a44);color:#1a1208}
 .lv{font-size:12px;color:var(--mut);font-weight:400}
 .qz{display:flex;flex-direction:column;gap:6px}.qz button{text-align:left;min-height:48px}
 .opt.me>span:first-child{color:var(--cream);font-weight:700}
 .rq{display:inline-block;margin-top:6px;min-height:38px;font-size:14px;padding:0 12px}
 .trn{width:100%;margin:6px 0 4px}
 @media(prefers-reduced-motion:no-preference){
-.cd.new{animation:dl .4s cubic-bezier(.2,.8,.3,1) backwards}.cd.new+.cd.new{animation-delay:.09s}.cd.new+.cd.new+.cd.new{animation-delay:.18s}
-@keyframes dl{from{transform:translateY(-40px) scale(.7) rotate(-8deg);opacity:0}}
+.cd.new{animation:dl .3s cubic-bezier(.2,.7,.2,1) backwards}.cd.new+.cd.new{animation-delay:.09s}.cd.new+.cd.new+.cd.new{animation-delay:.18s}
+@keyframes dl{from{transform:translateY(-34px) scale(.8) rotate(-3deg);opacity:0}}
 .cd.flip{animation:fl .45s ease-out backwards}.cd.flip+.cd.flip{animation-delay:.12s}@keyframes fl{from{transform:rotateY(90deg)}}
 .bet.new .chip{animation:pop .3s ease-out}@keyframes pop{from{transform:scale(.3) translateY(-12px);opacity:0}}
 .res{animation:rs .35s ease-out}@keyframes rs{from{transform:scale(.85);opacity:0}}
-.pulse{animation:pu 1.8s ease-out infinite}@keyframes pu{0%{box-shadow:0 0 0 0 #d32f2f99}70%,100%{box-shadow:0 0 0 12px #d32f2f00}}}
+.pulse{animation:pu 2.4s ease-in-out infinite}@keyframes pu{0%,100%{box-shadow:0 0 0 0 #c9a45c00}50%{box-shadow:0 0 18px 2px #c9a45c55}}
+.cd.win{animation:gl .9s ease-out 1 both}@keyframes gl{from{filter:brightness(1.35)}}
+button:hover:not([disabled]){transform:translateY(-1px)}}
 @media(max-width:900px){
 .hb{width:44px;padding:0;justify-content:center}.hb .t{display:none}.lead .net{display:inline-block}
-h1{font-size:22px}header{margin-bottom:8px}#info{font-size:14px}
+h1{font-size:22px}header{margin-bottom:8px;align-items:center;gap:4px 6px}#info{font-size:13px;order:5;width:100%}.snd,.hb{width:40px;height:40px;min-height:40px}
 .tbl{border-radius:50%/30%;border-width:10px;min-height:0;padding:16px 10px 14px;gap:6px}
 .tbl::before{inset:8px}
 .seat,.mid{gap:5px}
 .say{font-size:14px;padding:4px 10px}
-.ava{width:32px;height:32px}.who{padding:3px 12px 3px 3px;gap:8px}
-.ctl{position:sticky;bottom:0;z-index:5;margin-top:10px;gap:8px;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -14px 14px -6px var(--bg)}
+.ava{width:32px;height:32px;font-size:17px}.who{padding:3px 12px 3px 3px;gap:8px}
+.ctl{position:sticky;bottom:0;z-index:5;margin-top:10px;gap:8px;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:#0b0a08;box-shadow:0 -14px 14px -6px #0b0a08}
 .ctl .row{flex-wrap:nowrap}button.big{min-width:0;padding:0 8px}
 .cd{--w:clamp(42px,6.4vh,52px)}
 .hn{min-height:0;font-size:14px}
@@ -158,12 +166,12 @@ h1{font-size:20px}
 </head>
 <body>
 <div class="app">
-<header><h1>Покер с солвером</h1><div id="info">Техасский холдем один на один</div><div class="top"><button data-install hidden>Установить</button><a href="/poker/">О приложении</a><button id="histB" class="hb" aria-label="История раздач и разбор"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="t">История</span></button><button id="snd" class="snd" aria-pressed="true" aria-label="Звук" title="Звук"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="x" d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></header>
+<header><h1>Покер с солвером</h1><div id="info">Техасский холдем один на один</div><div class="top"><button data-install hidden>Установить</button><a href="/poker/">О приложении</a><button id="histB" class="hb" aria-label="История раздач и разбор"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="t">История</span></button><button id="mus" class="snd" aria-pressed="false" aria-label="Фоновая музыка" title="Музыка"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.6" fill="currentColor"/></svg></button><button id="snd" class="snd" aria-pressed="true" aria-label="Звук" title="Звук"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="x" d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></header>
 <div class="wrap">
 <main>
 <section class="tbl" aria-label="Стол">
   <div class="seat">
-    <div class="who"><svg class="ava" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#2b4a6b"/><rect x="7" y="13" width="26" height="11" rx="5.5" fill="#0d1b2a"/><circle cx="14" cy="18.5" r="3" fill="#7fe0ff"/><circle cx="26" cy="18.5" r="3" fill="#7fe0ff"/><path d="M13 29q7 4 14 0" stroke="#cfe6ff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="20" cy="4" r="2.4" fill="#e23b3b"/></svg><b>Солвер<span class="lv" id="lv1"></span></b><span id="st1">1000</span><span id="d1"></span></div>
+    <div class="who"><span class="ava" id="av1" aria-hidden="true">С</span><b>Солвер<span class="lv" id="lv1"></span></b><span id="st1">1000</span><span id="d1"></span></div>
     <div class="say" id="say">Привет! Жми «Раздать», начнём.</div>
     <div class="cards" id="c1"></div>
     <div class="bet" id="b1"></div>
@@ -177,7 +185,7 @@ h1{font-size:20px}
     <div class="bet" id="b0"></div>
     <div class="cards" id="c0"></div>
     <div class="hn" id="hn"></div>
-    <div class="who"><svg class="ava" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#b8742c"/><circle cx="20" cy="16" r="7" fill="#f6efe3"/><path d="M7 35q13-14 26 0" fill="#f6efe3"/></svg><b>Ты</b><span id="st0">1000</span><span id="d0"></span></div>
+    <div class="who"><span class="ava me" aria-hidden="true">Т</span><b>Ты</b><span id="st0">1000</span><span id="d0"></span></div>
   </div>
 </section>
 <section class="ctl" id="ctl" aria-live="polite"></section>
@@ -187,6 +195,11 @@ h1{font-size:20px}
     <h2>Подсказка солвера</h2>
     <label class="ck"><input type="checkbox" id="hintOn"> Показывать на каждом моём ходе</label>
     <div id="hint" class="mut">Подсказка появится, когда будет твой ход.</div>
+  </div>
+  <div class="box" id="musBox">
+    <h2>Музыка</h2>
+    <div class="mrow"><button id="musT" aria-pressed="false">Включить</button><input type="range" id="musV" min="0.05" max="1" step="0.05" aria-label="Громкость музыки"></div>
+    <p class="mut" style="margin:8px 0 0">Спокойный лаунж-джаз: электропиано, контрабас, щётки, иногда вибрафон. Сочиняется на ходу, каждый раз немного по-новому.</p>
   </div>
   <div class="box">
     <h2>Соперник</h2>
@@ -847,6 +860,7 @@ const Snd = (() => {
     get on() { return on; },
     set(v) { on = v; try { localStorage.setItem('poker-sound', v ? 'on' : 'off'); } catch (e) {} if (v) unlock(); },
     unlock,
+    ctx() { unlock(); return ac; },
     shuffle(d = 0) { if (!ok()) return; const t = now(d); for (let i = 0; i < 16; i++) hiss(t + i * .028 + Math.random() * .008, .03, 4500, 2500, 1.5, .18 + Math.random() * .1); },
     cards(n, d = 0, gap = .09) { if (!ok()) return; for (let i = 0; i < n; i++) card1(now(d + i * gap)); },
     chips(n = 3, d = 0) { if (!ok()) return; for (let i = 0; i < n; i++) chip1(now(d + i * .045 + Math.random() * .02), i === n - 1 ? 1.2 : .8); },
@@ -854,14 +868,223 @@ const Snd = (() => {
     fold(d = 0) { if (!ok()) return; const t = now(d); hiss(t, .28, 700, 3200, 1.4, .3); card1(t + .2); },
     flip(d = 0) { if (!ok()) return; for (const k of [0, .12]) { const t = now(d + k); hiss(t, .09, 2500, 6000, 1, .4); } },
     turn(d = 0) { if (!ok()) return; const t = now(d); tone(t, 880, .22, .09); tone(t + .07, 1320, .25, .06); },
-    win(big, d = 0) { if (!ok()) return; const t = now(d); const ns = big ? [523, 659, 784, 1047, 1319] : [523, 659, 784, 1047]; ns.forEach((f, i) => { tone(t + i * .09, f, .5, .13, 'triangle'); tone(t + i * .09, f * 2, .3, .03); }); for (let i = 0; i < (big ? 10 : 6); i++) chip1(t + .3 + i * .05 + Math.random() * .02, .7); },
-    lose(big, d = 0) { if (!ok()) return; const t = now(d); (big ? [392, 330, 262, 196] : [392, 311]).forEach((f, i) => tone(t + i * .16, f, .45, .1, 'triangle')); },
+    win(big, d = 0) { if (!ok()) return; Music.duck(); const t = now(d); const ns = big ? [523, 659, 784, 1047, 1319] : [523, 659, 784, 1047]; ns.forEach((f, i) => { tone(t + i * .09, f, .5, .13, 'triangle'); tone(t + i * .09, f * 2, .3, .03); }); for (let i = 0; i < (big ? 10 : 6); i++) chip1(t + .3 + i * .05 + Math.random() * .02, .7); },
+    lose(big, d = 0) { if (!ok()) return; Music.duck(); const t = now(d); (big ? [392, 330, 262, 196] : [392, 311]).forEach((f, i) => tone(t + i * .16, f, .45, .1, 'triangle')); },
     tie(d = 0) { if (!ok()) return; const t = now(d); tone(t, 523, .35, .1, 'triangle'); tone(t + .12, 523, .35, .08, 'triangle'); }
   };
   if (DOM) for (const e of ['pointerdown', 'keydown', 'touchstart']) document.addEventListener(e, unlock, { passive: true });
   return api;
 })();
 
+// ---------- Фоновая музыка: лаунж-джаз, сочиняется в браузере ----------
+// Электропиано (аккорды и короткие фразы), контрабас шагом, щётки, изредка вибрафон.
+// Без файлов: гармонии и ритм каждый раз немного другие. Включается кнопкой с нотой.
+const Music = (() => {
+  let ac = null, bus = null, dry = null, wet = null, on = false, timer = null;
+  let nextT = 0, bar = 0, ci = 0, beatInBar = 0, cyc = 0, prog = null, key = 0, vol = .35;
+  try { on = localStorage.getItem('poker-music') === 'on'; const v = +localStorage.getItem('poker-music-vol'); if (v > 0) vol = v; } catch (e) {}
+  const BPM = 74, BEAT = 60 / BPM, SW = .64; // свинг: первая восьмая длиннее
+  const mf = m => 440 * 2 ** ((m - 69) / 12);
+  // аккорды: интервалы от корня (без корня, как играет джазовый пианист), звукоряд для фраз
+  const CH = {
+    M9: { v: [4, 7, 11, 14], sc: [0, 2, 4, 7, 9, 11], ct: [0, 4, 7, 11] },
+    m9: { v: [3, 7, 10, 14], sc: [0, 2, 3, 5, 7, 10], ct: [0, 3, 7, 10] },
+    13: { v: [4, 10, 14, 21], sc: [0, 2, 4, 7, 9, 10], ct: [0, 4, 7, 10] },
+    b13: { v: [4, 10, 13, 20], sc: [0, 1, 3, 4, 8, 10], ct: [0, 4, 8, 10] },
+    m7b5: { v: [3, 6, 10, 14], sc: [0, 3, 5, 6, 8, 10], ct: [0, 3, 6, 10] },
+    M69: { v: [4, 9, 14, 19], sc: [0, 2, 4, 7, 9], ct: [0, 4, 7, 9] }
+  };
+  // гармонии по кругу: [корень от тоники, аккорд, долей]
+  const PROGS = [
+    [[2, 'm9', 4], [7, '13', 4], [0, 'M9', 4], [9, 'b13', 4], [2, 'm9', 4], [7, '13', 4], [0, 'M69', 4], [0, 'M69', 4]],
+    [[5, 'M9', 4], [4, 'm9', 2], [9, 'b13', 2], [2, 'm9', 4], [7, '13', 4], [0, 'M9', 4], [11, 'm7b5', 2], [4, 'b13', 2], [9, 'm9', 4], [9, 'm9', 4]],
+    [[9, 'm9', 4], [9, 'm9', 4], [2, 'm9', 4], [2, 'm9', 4], [11, 'm7b5', 4], [4, 'b13', 4], [9, 'm9', 4], [4, 'b13', 4]],
+    [[0, 'M9', 4], [10, '13', 4], [0, 'M9', 4], [10, '13', 4], [5, 'M9', 4], [5, 'm9', 2], [10, '13', 2], [4, 'm9', 2], [9, 'b13', 2], [2, 'm9', 2], [7, '13', 2]]
+  ];
+  const KEYS = [0, 5, 10, 3, 8];
+  const rnd = a => a[Math.floor(Math.random() * a.length)];
+  let pianoWave = null;
+
+  let nz = null;
+  function init(cx) {
+    ac = cx || Snd.ctx(); if (!ac) return false;
+    if (bus) return true;
+    nz = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); { const d = nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    bus = ac.createGain(); bus.gain.value = 0;
+    const warm = ac.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 9000;
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3;
+    bus.connect(warm); warm.connect(comp); comp.connect(ac.destination);
+    dry = ac.createGain(); dry.connect(bus);
+    // зал: искусственный отклик комнаты (затухающий шум в стерео)
+    const len = Math.floor(ac.sampleRate * 2.6), ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { lp = lp * .6 + (Math.random() * 2 - 1) * .4; d[i] = lp * (1 - i / len) ** 3.2; } }
+    const cv = ac.createConvolver(); cv.buffer = ir; wet = ac.createGain(); wet.gain.value = .9; wet.connect(cv); cv.connect(bus);
+    // тембр рояля: основной тон и обертоны, верх гасится фильтром со временем
+    const n = 12, re = new Float32Array(n), im = new Float32Array(n);
+    [0, 1, .55, .32, .22, .12, .09, .05, .04, .025, .015, .01].forEach((a, i) => { im[i] = a; });
+    pianoWave = ac.createPeriodicWave(re, im);
+    return true;
+  }
+  // один звук в общий выход с долей «зала»
+  function out(node, pan, rv) {
+    const p = ac.createStereoPanner(); p.pan.value = pan; node.connect(p); p.connect(dry);
+    const s = ac.createGain(); s.gain.value = rv; p.connect(s); s.connect(wet);
+  }
+  function piano(t, m, dur, v, pan = 0) {
+    if (!isFinite(m) || !isFinite(t) || t < 0) return;
+    const f = mf(m), c = ac.createOscillator(), md = ac.createOscillator(), mg = ac.createGain();
+    const tn = ac.createOscillator(), tg = ac.createGain(), g = ac.createGain(), lp = ac.createBiquadFilter();
+    c.frequency.value = f; md.frequency.value = f; tn.frequency.value = f * 14;
+    const idx = 1.6 + v * 18; // сильнее удар = ярче звук
+    mg.gain.setValueAtTime(f * idx, t); mg.gain.exponentialRampToValueAtTime(f * .25, t + 1.2);
+    tg.gain.setValueAtTime(f * 1.2, t); tg.gain.exponentialRampToValueAtTime(1, t + .12);
+    md.connect(mg); mg.connect(c.frequency); tn.connect(tg); tg.connect(c.frequency);
+    lp.type = 'lowpass'; lp.frequency.value = Math.min(6000, f * 7); lp.Q.value = .2;
+    const end = t + Math.max(dur, .25) + 1.8;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .004);
+    g.gain.exponentialRampToValueAtTime(v * .45, t + .35); g.gain.exponentialRampToValueAtTime(.0006, end);
+    c.connect(lp); lp.connect(g);
+    // лёгкое стерео-тремоло, как у старых электропиано
+    const p = ac.createStereoPanner(), lf = ac.createOscillator(), lg = ac.createGain();
+    lf.frequency.value = 4.2; lg.gain.value = .22; lf.connect(lg); lg.connect(p.pan); p.pan.value = pan;
+    g.connect(p); p.connect(dry); const sg = ac.createGain(); sg.gain.value = .3; p.connect(sg); sg.connect(wet);
+    for (const x of [c, md, tn, lf]) { x.start(t); x.stop(end + .05); }
+  }
+  function bass(t, m, dur, v) {
+    if (!isFinite(m) || !isFinite(t) || t < 0) return;
+    const f = mf(m), o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter();
+    o.type = 'triangle'; o2.type = 'sine'; o.frequency.setValueAtTime(f * 1.01, t); o.frequency.exponentialRampToValueAtTime(f, t + .04); o2.frequency.value = f;
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(260, t + .25);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(v * .4, t + .2); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+    const o3 = ac.createOscillator(), g3 = ac.createGain(); o3.type = 'triangle'; o3.frequency.value = f * 2; g3.gain.value = .22; o3.connect(g3); g3.connect(lp);
+    o.connect(lp); o2.connect(lp); lp.connect(g); out(g, -.05, .06); o3.start(t); o3.stop(t + dur + .05);
+    for (const x of [o, o2]) { x.start(t); x.stop(t + dur + .05); }
+  }
+  function brush(t, len, v, f1, f2) {
+    const s = ac.createBufferSource(); s.buffer = nz;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .7;
+    bp.frequency.setValueAtTime(f1, t); bp.frequency.exponentialRampToValueAtTime(f2, t + len);
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + len * .35); g.gain.exponentialRampToValueAtTime(.0005, t + len);
+    s.connect(bp); bp.connect(g); out(g, .25, .15); s.start(t, Math.random() * .5); s.stop(t + len + .05);
+  }
+  function tick(t, v) {
+    const s = ac.createBufferSource(); s.buffer = nz;
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6500;
+    const g = ac.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + .09);
+    s.connect(hp); hp.connect(g); out(g, .35, .2); s.start(t, Math.random() * .5); s.stop(t + .12);
+  }
+  // вибрафон: чистый тон, высокий призвук и мягкое тремоло
+  function vibe(t, m, dur, v) {
+    if (!isFinite(m) || !isFinite(t) || t < 0 || !(dur > 0)) return;
+    const f = mf(m), g = ac.createGain(), trem = ac.createGain(), lf = ac.createOscillator(), lg = ac.createGain();
+    const end = t + dur + 2.2;
+    for (const [r, a, dk] of [[1, 1, 2.2], [4, .18, .5], [10, .05, .15]]) {
+      const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = f * r;
+      og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(a, t + .003); og.gain.exponentialRampToValueAtTime(.0005, t + dk + dur * .5);
+      o.connect(og); og.connect(trem); o.start(t); o.stop(end);
+    }
+    lf.frequency.value = 5.2; lg.gain.value = .25; trem.gain.value = .75; lf.connect(lg); lg.connect(trem.gain); lf.start(t); lf.stop(end);
+    g.gain.value = v; trem.connect(g); out(g, .3, .5);
+  }
+  // ---- сочинение ----
+  const eighth = i => Math.floor(i / 2) * BEAT + (i % 2 ? SW * BEAT : 0);
+  const COMP = [[[0, 5]], [[0, 2], [3, 4]], [[1, 3], [5, 3]], [[0, 1], [3, 4]], [[2, 2], [5, 3]], [[0, 7]], [[-1, 3], [4, 3]]];
+  let lastBass = 40, lastSax = 74, saxBars = 0, phraseLeft = 0;
+  function voicing(root, ty) { let b = 36 + root; while (b + CH[ty].v[0] < 50) b += 12; while (b + CH[ty].v[0] > 58) b -= 12; return CH[ty].v.map(x => b + x); }
+  function nearest(pcs, around, lo, hi) { let best = null; for (let m = lo; m <= hi; m++) if (pcs.includes(((m % 12) + 12) % 12)) if (best == null || Math.abs(m - around) < Math.abs(best - around)) best = m; return best; }
+  function newCycle() {
+    prog = rnd(PROGS.filter(p => p !== prog)); key = rnd(KEYS.filter(k => k !== key)); ci = 0; beatInBar = 0; cyc = 0;
+  }
+  // один аккорд (2 или 4 доли) в момент t
+  function chord(t) {
+    const [r0, ty, beats] = prog[ci], root = (r0 + key) % 12, C = CH[ty];
+    const nx = prog[(ci + 1) % prog.length], nroot = (nx[0] + key) % 12;
+    const vc = voicing(root, ty), len = beats * BEAT;
+    // рояль: ритм аккомпанемента
+    const pat = beats === 4 ? rnd(COMP) : rnd([[[0, 3]], [[1, 2]], [[0, 1], [3, 1]]]);
+    for (const [e, d] of pat) {
+      const at = t + (e < 0 ? -BEAT * (1 - SW) : eighth(e)) + (Math.random() - .5) * .024, v = .045 + Math.random() * .02;
+      if (at < ac.currentTime) continue;
+      vc.forEach((m, i) => piano(at + i * .012, m, d * BEAT * .5, v * (i === vc.length - 1 ? 1.1 : .85), -.15 + i * .1));
+    }
+    // рояль правой рукой: короткая фраза, когда сакс молчит
+    if (phraseLeft <= 0 && Math.random() < (beats === 4 ? .4 : .2)) {
+      const pcs = C.sc.map(x => (x + root) % 12); let m = nearest(pcs, 74 + Math.floor(Math.random() * 5), 67, 81);
+      const st = beats === 4 ? rnd([3, 4, 5]) : 1, n = Math.min(beats * 2 - st, 2 + Math.floor(Math.random() * 3));
+      for (let i = 0; i < n; i++) { piano(t + eighth(st + i), m, BEAT * .4, .045 + Math.random() * .02, .25); m = nearest(pcs, m + rnd([-3, -2, -1, 1, 2]), 67, 81) ?? m; }
+    }
+    // контрабас: корень на сильную долю, дальше шаги к следующему аккорду
+    for (let b = 0; b < beats; b++) {
+      let m;
+      if (b === 0) m = nearest([root], lastBass, 31, 47);
+      else if (b === beats - 1) { const tg = nearest([nroot], lastBass, 31, 47); m = tg + rnd([-1, 1, -1, 1, 7 - 12]); }
+      else m = nearest(C.ct.map(x => (x + root) % 12).filter(p => p !== root), lastBass + rnd([-4, -2, 2, 4]), 31, 47);
+      bass(t + b * BEAT, m, BEAT * .95, b === 0 ? .17 : .14); lastBass = m;
+    }
+    // щётки: мягкий круг на каждую долю, акцент на 2 и 4, тиканье на свинговых «и»
+    for (let b = 0; b < beats; b++) {
+      brush(t + b * BEAT, BEAT * .9, b % 2 ? .05 : .03, 2600, 1200);
+      tick(t + b * BEAT, b % 2 ? .035 : .025);
+      if (b % 2 && Math.random() < .7) tick(t + b * BEAT + SW * BEAT, .02);
+    }
+    // вибрафон: одна-две фразы через круг, на звуках аккорда и звукоряда
+    if (saxBars > 0) {
+      if (phraseLeft <= 0 && Math.random() < .5) phraseLeft = 2 + Math.floor(Math.random() * 2);
+      if (phraseLeft > 0) {
+        const pcs = C.sc.map(x => (x + root) % 12), ct = C.ct.map(x => (x + root) % 12);
+        let e = rnd([0, 1, 2]), prev = null;
+        while (e < beats * 2 - 1) {
+          const last = e >= beats * 2 - 3 || Math.random() < .2;
+          const m = last ? nearest(ct, lastSax + rnd([-2, 0, 2]), 65, 84) : nearest(pcs, lastSax + rnd([-3, -2, -1, 1, 2, 3]), 65, 84);
+          const d = last ? Math.min(beats * 2 - e, 3 + Math.floor(Math.random() * 2)) : rnd([1, 1, 2]);
+          vibe(t + eighth(e) + (Math.random() - .5) * .02, m, eighth(e + d) - eighth(e), .05 + Math.random() * .015);
+          prev = m; lastSax = m; e += d; if (last) break;
+        }
+        phraseLeft--;
+      }
+      saxBars--;
+    }
+    return len;
+  }
+  function loop() {
+    if (!on || !ac) return;
+    while (nextT < ac.currentTime + .6) {
+      if (ci === 0 && cyc === 0 && Math.random() < .5) saxBars = prog.length;
+      nextT += chord(nextT);
+      ci++;
+      if (ci >= prog.length) { ci = 0; cyc++; if (cyc >= 2) newCycle(); }
+    }
+  }
+  function start() {
+    if (!init()) return;
+    if (!prog) newCycle();
+    if (timer) return;
+    nextT = ac.currentTime + .15; lastBass = 40;
+    bus.gain.cancelScheduledValues(ac.currentTime); bus.gain.setValueAtTime(bus.gain.value, ac.currentTime); bus.gain.linearRampToValueAtTime(vol, ac.currentTime + 2.5);
+    timer = setInterval(loop, 120); loop();
+  }
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (bus && ac) { bus.gain.cancelScheduledValues(ac.currentTime); bus.gain.setValueAtTime(bus.gain.value, ac.currentTime); bus.gain.linearRampToValueAtTime(0, ac.currentTime + .6); }
+  }
+  if (DOM) {
+    // после первого касания (браузер не даёт играть звук раньше) и при возврате на вкладку
+    const go = () => { if (on) start(); };
+    for (const e of ['pointerdown', 'keydown', 'touchstart']) document.addEventListener(e, go, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else if (on && ac) start(); });
+  }
+  return {
+    duck() { if (!bus || !on || !timer) return; const t = ac.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(vol * .6, t + .05); bus.gain.setTargetAtTime(vol, t + .45, .3); },
+    // проба: сочинить кусок в звук без колонок (для проверки громкости)
+    renderTo(ctx, secs) { bus = null; init(ctx);  bus.gain.value = vol; on = true; newCycle(); nextT = .1; while (nextT < secs) { if (ci === 0 && cyc === 0 && Math.random() < .5) saxBars = prog.length; nextT += chord(nextT); ci++; if (ci >= prog.length) { ci = 0; cyc++; if (cyc >= 2) newCycle(); } } },
+    get on() { return on; },
+    set(v) { on = v; try { localStorage.setItem('poker-music', v ? 'on' : 'off'); } catch (e) {} v ? start() : stop(); },
+    get vol() { return vol; },
+    setVol(v) { vol = v; try { localStorage.setItem('poker-music-vol', String(v)); } catch (e) {} if (bus && on) bus.gain.setTargetAtTime(v, ac.currentTime, .1); }
+  };
+})();
+
+if (DOM) window.__music = Music; // для проверки громкости
 let lastHistLen = 0, lastResKey = '';
 // звуки по тому, что изменилось с прошлого показа стола
 function sounds(inHand) {
@@ -892,16 +1115,22 @@ function sounds(inHand) {
   lastResKey = rk;
 }
 
+function musUi() {
+  const m = Music.on ? 'true' : 'false';
+  $('mus').setAttribute('aria-pressed', m); $('musT').setAttribute('aria-pressed', m); $('musT').textContent = Music.on ? 'Выключить' : 'Включить';
+}
 function render() {
   if (!DOM) return;
   const inHand = S.street !== 'idle' && S.handNo > 0;
   sounds(inHand);
   const sb = $('snd'); if (sb) sb.setAttribute('aria-pressed', Snd.on ? 'true' : 'false');
+  musUi();
   $('info').textContent = S.handNo ? `Раздача ${S.handNo} · блайнды ${S.sb}/${S.bb}` : 'Техасский холдем один на один';
   $('st0').textContent = S.stacks[0]; $('st1').textContent = S.stacks[1];
   $('d0').innerHTML = inHand && S.dealer === 0 ? '<span class="dl" title="Баттон">D</span>' : '';
   $('d1').innerHTML = inHand && S.dealer === 1 ? '<span class="dl" title="Баттон">D</span>' : '';
   $('say').textContent = S.say;
+  $('av1').className = 'ava l' + (S.lvl ?? 2);
   $('lv1').textContent = (S.lvl ?? 2) < 2 ? ' · ' + LVL[S.lvl].n.toLowerCase() : '';
   $('lvlBox').innerHTML = lvlSeg() + `<p class="mut" style="margin:8px 0 0">${LVL[S.lvl ?? 2].t}</p>`;
   const fresh = S.handNo !== lastHand;
@@ -1185,8 +1414,14 @@ function start(d) {
     else if (b.dataset.qa != null) { SH.a = +b.dataset.qa; const it = SH.q[SH.qi], d = HIST[it[0]].dec[it[1]]; if (markOf(qMark(d, SH.a))[0] === 'g') SH.ok++; renderSheet(); }
     else if (b.dataset.qn) { SH.qi++; SH.a = null; renderSheet(); top(); }
     else if (b.dataset.h != null) { SH.view = 'hand'; SH.i = +b.dataset.h; renderSheet(); $('sheet').querySelector('.sh-in').scrollTop = 0; }
+    // «Забыть мою игру»: стираем досье солвера и перерисовываем шторку
+    else if (b.dataset.pr) { if (confirm('Стереть всё, что солвер заметил в твоей игре?')) { resetProf(); renderSheet(); } }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && SH.open) closeSheet(); });
+  $('mus').addEventListener('click', () => { Music.set(!Music.on); musUi(); });
+  $('musT').addEventListener('click', () => { Music.set(!Music.on); musUi(); });
+  $('musV').value = Music.vol;
+  $('musV').addEventListener('input', e => { Music.setVol(+e.target.value); if (!Music.on) { Music.set(true); musUi(); } });
   $('snd').addEventListener('click', () => { Snd.set(!Snd.on); render(); if (Snd.on) Snd.chips(2, .05); });
   ctl.addEventListener('input', e => { if (e.target.id === 'amt') setRaiseLabel(); });
   $('bReset').addEventListener('click', () => { newGame(S); save(); render(); });
@@ -1202,7 +1437,7 @@ if (DOM) {
 } else {
   // режим проверки в node: солвер против солвера
   start({});
-  globalThis.__poker = { get HIST() { return HIST; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, exploitAdj, resetProf, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
+  globalThis.__poker = { get HIST() { return HIST; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, Music, exploitAdj, resetProf, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
 }
 }
 </script>
