@@ -1,5 +1,5 @@
 // Работа без интернета: сначала берём свежую версию из сети, без сети отдаём сохранённую
-const V = 'poker-v3';
+const V = 'poker-v4';
 const FILES = ['/poker/', '/poker/play/', '/poker/install.js', '/poker/manifest.webmanifest',
   '/poker/icons/icon-192.png', '/poker/icons/icon-512.png', '/poker/icons/favicon-48.png'];
 self.addEventListener('install', e => {
