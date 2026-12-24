@@ -1589,6 +1589,8 @@ function exportData() {
   if (!PROF) loadProf(); if (!DR) loadDr();
   const data = { app: 'poker-solver', v: 1, saved: new Date().toISOString(), hist: HIST, prof: PROF, drill: DR, stats: { score: S.score, games: S.games, acc: S.acc, acc2: S.acc2, gameNo: S.gameNo }, lvl: S.lvl };
   const name = `poker-${new Date().toISOString().slice(0, 10)}.json`, blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  // В приложении для Android файл кладёт само приложение, в папку «Загрузки»
+  if (window.PokerApp && PokerApp.save) { PokerApp.save(name, JSON.stringify(data)); return; }
   const file = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
   if (file && matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) { navigator.share({ files: [file], title: 'Покер с солвером: сохранение' }).catch(() => {}); return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();

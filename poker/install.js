@@ -6,7 +6,10 @@
   const btns = () => document.querySelectorAll('[data-install]');
   const tip = () => document.getElementById('installTip');
   let ev = null;
-  if (standalone) {
+  // Внутри приложения для Android кнопки установки не нужны; скачать APK — только на Android и компьютере
+  const inApp = /PokerApp\//.test(navigator.userAgent);
+  if (inApp || ios) document.querySelectorAll('[data-apk]').forEach(b => b.hidden = true);
+  if (standalone || inApp) {
     document.documentElement.classList.add('installed');
   } else {
     addEventListener('beforeinstallprompt', e => {
