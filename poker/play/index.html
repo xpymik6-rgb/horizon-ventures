@@ -336,6 +336,45 @@ function log(t, cls) {
   S._dec = null;
 }
 
+// ---------- Досье: что солвер знает о твоей игре (копится между партиями) ----------
+// пары [сколько раз сделал, сколько было случаев]
+let PROF = null;
+const PROF0 = () => ({ ft: [0, 0], rr: [0, 0], bt: [0, 0], pf: [0, 0], op: [0, 0], tb: [0, 0] });
+function loadProf() { PROF = PROF0(); if (!DOM) return; try { const v = JSON.parse(localStorage.getItem('poker-prof-v1') || 'null'); if (v && v.ft) PROF = Object.assign(PROF0(), v); } catch (e) {} }
+function saveProf() { if (!DOM || !PROF) return; try { localStorage.setItem('poker-prof-v1', JSON.stringify(PROF)); } catch (e) {} }
+function resetProf() { PROF = PROF0(); saveProf(); }
+// частота с поправкой на малое число случаев (тянется к обычной, пока данных мало)
+const rate = (x, pr) => (x[0] + pr * 8) / (x[1] + 8);
+function profNote(t, call, n) {
+  if (!PROF) loadProf();
+  const inc = (x, y) => { x[1]++; if (y) x[0]++; if (x[1] > 200) { x[0] *= .99; x[1] *= .99; } };
+  if (S.street === 'preflop') {
+    const eff = Math.min(S.stacks[0] + S.bets[0], S.stacks[1] + S.bets[1]) / S.bb;
+    if (eff <= 13) return; // на коротких стеках игра «олл-ин или фолд», привычки не видны
+    if (n === 0 && call > 0 && S.dealer === 0) inc(PROF.op, t === 'raise');
+    else if (n >= 1 && call > 0) { inc(PROF.pf, t === 'fold'); if (n === 1) inc(PROF.tb, t === 'raise'); }
+  } else if (call > 0) { inc(PROF.ft, t === 'fold'); inc(PROF.rr, t === 'raise'); }
+  else inc(PROF.bt, t === 'raise');
+}
+// поправки к стратегии против этого игрока
+function exploitAdj() {
+  if (!PROF) loadProf();
+  const ft = rate(PROF.ft, .45), bt = rate(PROF.bt, .35), rr = rate(PROF.rr, .12), pf = rate(PROF.pf, .45), op = rate(PROF.op, .75), tb = rate(PROF.tb, .15);
+  return {
+    bl: clamp((ft - .45) * 1.6, -.3, .45),      // часто сбрасывает на ставку: блефуем чаще
+    val: clamp((.45 - ft) * 1.2, -.2, .35),      // часто доплачивает: ставим за вэлью тоньше
+    big: ft < .33,                               // доплачивает почти всегда: ставки крупнее
+    call: clamp((bt - .35) * .35 + (rr - .12) * .4, -.08, .12), // много ставит сам: коллируем легче
+    trap: clamp((bt - .4) * 1.2, 0, .35),        // агрессор: чаще ловим чеком с сильной рукой
+    pfOpen: clamp((pf - .45) * .5, -.1, .2),     // сбрасывает на рейз до флопа: открываемся шире
+    pfDef: clamp((op - .75) * .35, -.06, .12),   // открывается слишком широко: защищаемся шире
+    pf4: clamp((tb - .15) * .6, -.05, .15),      // часто 3-бетит: отвечаем шире
+    rb: clamp((bt - .35) * .8, -.1, .3),         // его ставки шире обычного
+    rc: clamp((.45 - ft) * .4, -.05, .15)        // его коллы шире обычного
+  };
+}
+const NOADJ = { bl: 0, val: 0, big: false, call: 0, trap: 0, pfOpen: 0, pfDef: 0, pf4: 0, rb: 0, rc: 0 };
+
 // ---------- Архив раздач ----------
 let HIST = [];
 function loadHist() { if (!DOM) return; try { HIST = JSON.parse(localStorage.getItem('poker-hist-v1') || '[]'); } catch (e) { HIST = []; } }
@@ -346,7 +385,7 @@ function closeHand(msg) {
   r.done = 1; r.board = [...S.board]; r.opp = S.reveal ? [...S.hole[1]] : null;
   r.net = S.stacks[0] - r.st; r.res = msg; r.win = S.win;
   HIST.push(r); if (HIST.length > 200) HIST.splice(0, HIST.length - 200);
-  saveHist();
+  saveHist(); saveProf();
 }
 
 function shuffle() {
@@ -380,7 +419,8 @@ function updRange(p, t, n, call) {
     if (t === 'raise') r = Math.min(r, n === 0 ? .8 : n === 1 ? .14 : .05);
     else if (t === 'call') r = Math.min(r, n === 0 ? .85 : n === 1 ? .75 : n === 2 ? .28 : .06);
   } else {
-    if (t === 'raise') r *= .6; else if (t === 'call') r *= .8;
+    const A = p === 0 && (S.lvl ?? 2) === 2 ? exploitAdj() : NOADJ;
+    if (t === 'raise') r *= .6 + A.rb; else if (t === 'call') r *= .8 + A.rc;
   }
   if (p === 1 && (S.lvl ?? 2) < 2) r = S.rng[p] - (S.rng[p] - r) * (S.lvl === 0 ? .4 : .7);
   S.rng[p] = Math.max(.02, r);
@@ -393,7 +433,7 @@ function act(p, t, to) {
   if (t === 'check' && call > 0) t = 'call';
   if (t === 'call' && call === 0) t = 'check';
   if (t === 'raise' && !canRaise(p)) t = call > 0 ? 'call' : 'check';
-  if (p === 0) grade(t, to);
+  if (p === 0) { profNote(t, call, n); grade(t, to); }
   if (t === 'fold') {
     S.hist.push({ p, t, s: S.street });
     log(`${NM[p]}: фолд`);
@@ -498,7 +538,7 @@ function endHand(w, msg) {
 const eqCache = new Map();
 function eqFor(p) {
   const k = [S.handNo, S.street, S.board.join(','), S.rng[1 - p].toFixed(3), p].join('|');
-  if (!eqCache.has(k)) { if (eqCache.size > 200) eqCache.clear(); eqCache.set(k, equity(S.hole[p], S.board, S.rng[1 - p], TEST ? 150 : 700)); }
+  if (!eqCache.has(k)) { if (eqCache.size > 200) eqCache.clear(); eqCache.set(k, equity(S.hole[p], S.board, S.rng[1 - p], TEST ? 150 : p === 1 && (S.lvl ?? 2) === 2 ? 1600 : 700)); }
   return eqCache.get(k);
 }
 
@@ -523,8 +563,8 @@ function builder(p) {
   return { add, done };
 }
 
-function policy(p) {
-  const o = 1 - p, c = cur(), call = c - S.bets[p], pt = potTotal(), bb = S.bb;
+function policy(p, X) {
+  const A = X || NOADJ, o = 1 - p, c = cur(), call = c - S.bets[p], pt = potTotal(), bb = S.bb;
   const maxTo = S.bets[p] + S.stacks[p];
   const eff = Math.min(S.stacks[p] + S.bets[p], S.stacks[o] + S.bets[o]) / bb;
   const { add, done } = builder(p);
@@ -540,26 +580,27 @@ function policy(p) {
       } else { pc < .35 ? add('raise', 1, maxTo) : add('check', 1); }
     } else if (n === 0) {
       if (call > 0) { // баттон ходит первым
-        if (pc < .70) add('raise', 1, bb * 2.5);
-        else if (pc < .82) { add('raise', .55, bb * 2.5); add('call', .2); add('fold', .25); }
+        const o1 = Math.min(.95, .70 + A.pfOpen), o2 = Math.min(.97, .82 + A.pfOpen);
+        if (pc < o1) add('raise', 1, bb * 2.5);
+        else if (pc < o2) { add('raise', .55, bb * 2.5); add('call', .2); add('fold', .25); }
         else { add('call', .1); add('fold', .9); }
       } else { // большой блайнд против лимпа
-        if (pc < .25) add('raise', 1, bb * 3.5);
+        if (pc < .25 + A.pfOpen * .5) add('raise', 1, bb * 3.5);
         else if (pc < .4) { add('raise', .3, bb * 3.5); add('check', .7); }
         else add('check', 1);
       }
     } else if (n === 1) { // против опена
-      const sz = c / bb, callTh = clamp(.82 - (sz - 2.5) * .09, .25, .88);
+      const sz = c / bb, callTh = clamp(.82 - (sz - 2.5) * .09 + A.pfDef, .25, .92), lt = clamp(.3 + A.pfOpen, .1, .6);
       if (pc < .05) add('raise', 1, c * 3);
-      else if (pc < .11) { add('raise', .7, c * 3); add('call', .3); }
-      else if (pc > .52 && pc < .64 && pc < callTh) { add('raise', .3, c * 3); add('call', .7); }
+      else if (pc < .11 + A.pfDef * .4) { add('raise', .7, c * 3); add('call', .3); }
+      else if (pc > .52 && pc < .64 && pc < callTh) { add('raise', lt, c * 3); add('call', 1 - lt); }
       else if (pc < callTh) add('call', 1);
       else add('fold', 1);
     } else if (n === 2) { // против 3-бета
       const to4 = eff < 45 ? maxTo : c * 2.3;
       if (pc < .035) add('raise', 1, to4);
-      else if (pc < .07) { add('raise', .5, to4); add('call', .5); }
-      else if (pc < .30) add('call', 1);
+      else if (pc < .07 + A.pf4 * .3) { add('raise', .5, to4); add('call', .5); }
+      else if (pc < .30 + A.pf4) add('call', 1);
       else if (pc < .36) { add('raise', .12, to4); add('fold', .88); }
       else add('fold', 1);
     } else { // против 4-бета и дальше
@@ -574,18 +615,18 @@ function policy(p) {
     const bet = fr => c + (pt + call) * fr;
     if (call === 0) {
       if (eq > .75) {
-        if (river && eq > .88) { add('raise', .45, bet(1.25)); add('raise', .4, bet(.75)); add('check', .15); }
-        else { add('raise', .75, bet(.75)); add('raise', .1, bet(.33)); add('check', .15); }
-      } else if (eq > .55) { const f = aggr ? .55 : .3; add('raise', f, bet(.33)); add('check', 1 - f); }
-      else if (eq > .36) { const f = aggr && !river ? .25 : .08; add('raise', f, bet(.33)); add('check', 1 - f); }
-      else { const f = river ? .22 : aggr ? .4 : .2; add('raise', f, river ? bet(.75) : bet(.33)); add('check', 1 - f); }
+        if (river && eq > .88) { add('raise', A.big ? .75 : .45, bet(1.25)); add('raise', A.big ? .15 : .4, bet(.75)); add('check', A.big ? .1 : .15 + A.trap * .5); }
+        else { const ck = .15 + A.trap; add('raise', (1 - ck) * .88, bet(A.big ? 1 : .75)); add('raise', (1 - ck) * .12, bet(.33)); add('check', ck); }
+      } else if (eq > .55) { const f = clamp((aggr ? .55 : .3) + A.val, .05, .95); add('raise', f, bet(A.big ? .66 : .33)); add('check', 1 - f); }
+      else if (eq > .36) { const f = clamp((aggr && !river ? .25 : .08) + A.bl * .4, 0, .9); add('raise', f, bet(.33)); add('check', 1 - f); }
+      else { const f = clamp((river ? .22 : aggr ? .4 : .2) + A.bl, .02, .85); add('raise', f, river ? bet(.75) : bet(.33)); add('check', 1 - f); }
     } else {
-      const po = call / (pt + call), margin = river ? 0 : -.04;
-      if (eq > .82) { add('raise', .6, c + (pt + call) * .8); add('call', .4); }
+      const po = call / (pt + call), margin = (river ? 0 : -.04) - A.call;
+      if (eq > .82) { const rf = clamp(.6 + (A.big ? .15 : 0) - A.trap * .5, .3, .9); add('raise', rf, c + (pt + call) * .8); add('call', 1 - rf); }
       else if (eq > .62 && eq > po + .2) { add('raise', .2, c + (pt + call) * .8); add('call', .8); }
       else if (eq > po + margin + .06) add('call', 1);
       else if (eq > po + margin - .04) { add('call', .5); add('fold', .5); }
-      else if (!river && eq > .2) { add('raise', .08, c + (pt + call) * .8); add('fold', .92); }
+      else if (!river && eq > .2) { const bf = clamp(.08 + A.bl * .5, 0, .4); add('raise', bf, c + (pt + call) * .8); add('fold', 1 - bf); }
       else add('fold', 1);
     }
   }
@@ -622,10 +663,11 @@ function fishPolicy(p) {
 const LVL = [
   { n: 'Новичок', w: .75, t: 'Играет много рук, часто доплачивает до конца и редко блефует. Чтобы набить руку и научиться забирать банки ставкой.' },
   { n: 'Любитель', w: .35, t: 'В основном играет по стратегии, но временами ошибается как новичок: лишний колл, мало давления.' },
-  { n: 'Солвер', w: 0, t: 'Полная стратегия: смешанные частоты, блефы, давление ставками. Самый трудный соперник.' }
+  { n: 'Солвер', w: 0, t: 'Максимальная сила: полная стратегия и подстройка под тебя. Запоминает, как ты играешь (как часто сбрасываешь на ставку, ставишь сам, открываешься до флопа), и бьёт по этим привычкам. Досье копится между партиями.' }
 ];
 // ход соперника: смесь стратегии и слабой игры в зависимости от уровня
 function botPolicy(p) {
+  if ((S.lvl ?? 2) === 2) return policy(p, p === 1 ? exploitAdj() : null);
   const base = policy(p), w = LVL[S.lvl ?? 2]?.w || 0;
   if (!w) return base;
   const fi = fishPolicy(p), m = [];
@@ -639,7 +681,7 @@ function botPolicy(p) {
 function setLvl(v) {
   S.lvl = clamp(+v, 0, 2);
   try { localStorage.setItem('poker-lvl', String(S.lvl)); } catch (e) {}
-  S.say = ['Сыграю попроще.', 'Сыграю как любитель.', 'Играю в полную силу.'][S.lvl];
+  S.say = ['Сыграю попроще.', 'Сыграю как любитель.', 'Играю в полную силу и подстраиваюсь под тебя.'][S.lvl];
   save(); render();
 }
 const lvlSeg = () => `<div class="seg" role="group" aria-label="Уровень соперника">${LVL.map((l, i) => `<button data-l="${i}" aria-pressed="${(S.lvl ?? 2) === i}">${l.n}</button>`).join('')}</div>`;
@@ -1023,8 +1065,22 @@ function leaksView() {
   if (lossD.length) h += `<p class="lead">Колл или фолд не по шансам: <b>${lossD.length}</b> раз, примерно <b>−${fmtBB(lossSum)} ББ</b> (без учёта следующих улиц).</p>`;
   leaks.sort((x, y) => y.w - x.w);
   h += leaks.length ? `<h3 style="margin:14px 0 4px">Главное, что подтянуть</h3>${leaks.slice(0, 3).map(l => `<p class="lead">• ${l.t}</p>`).join('')}` : `<p class="mut">Утечка показывается, когда в одной ситуации набралось ${MIN}+ решений и ты отличаешься от стратегии на 12+ пунктов. Пока такого нет.</p>`;
+  h += profView();
   h += `<p class="mut">Верхняя полоска: ты, нижняя серая: стратегия в тех же ситуациях. Решений в архиве: ${all.length}.</p>` + body;
   return h;
+}
+// что солвер заметил в твоей игре и как этим пользуется
+function profView() {
+  if (!PROF) loadProf();
+  const P = PROF, out = [], pc = x => Math.round(x[0] / x[1] * 100) + '%', ok = x => x[1] >= 15;
+  if (ok(P.ft)) { const v = P.ft[0] / P.ft[1]; if (v > .55) out.push(`На ставку после флопа ты сбрасываешь в <b>${pc(P.ft)}</b> случаев. Он блефует против тебя чаще.`); else if (v < .33) out.push(`На ставку после флопа ты сбрасываешь всего в <b>${pc(P.ft)}</b>. Он почти перестал блефовать и ставит крупнее с сильной рукой.`); }
+  if (ok(P.bt)) { const v = P.bt[0] / P.bt[1]; if (v > .55) out.push(`Сам ты ставишь в <b>${pc(P.bt)}</b> случаев, когда можно чекнуть. Он чаще ловит тебя чеком и доплачивает легче.`); else if (v < .2) out.push(`Сам ты ставишь редко (<b>${pc(P.bt)}</b>). Твоим ставкам он верит и сбрасывает слабое.`); }
+  if (ok(P.pf) && P.pf[0] / P.pf[1] > .6) out.push(`На его рейз до флопа ты сбрасываешь в <b>${pc(P.pf)}</b>. Он открывается против тебя шире.`);
+  if (ok(P.op) && P.op[0] / P.op[1] > .9) out.push(`С баттона ты открываешься в <b>${pc(P.op)}</b> раздач. Он защищается шире.`);
+  if (ok(P.tb) && P.tb[0] / P.tb[1] > .3) out.push(`На его рейз ты отвечаешь рейзом в <b>${pc(P.tb)}</b>. Он доплачивает и 4-бетит шире.`);
+  const n = Object.values(P).reduce((x, y) => x + y[1], 0);
+  if (n < 15) return '';
+  return `<h3 style="margin:14px 0 4px">Что солвер заметил в твоей игре</h3>${out.length ? out.map(t => `<p class="lead">• ${t}</p>`).join('') : '<p class="lead">Явных привычек пока не видно: играешь ровно, подстраиваться почти не под что.</p>'}<p class="mut">Это досье работает на уровне «Солвер». <button class="lnk" data-pr="1">Забыть мою игру</button></p>`;
 }
 // ---------- Тренировка: решить заново момент, где ошибся ----------
 const isMiss = d => !!(d.ch && d.sit && (d.f < .12 || (szBad(d) && d.f >= .12)));
@@ -1146,7 +1202,7 @@ if (DOM) {
 } else {
   // режим проверки в node: солвер против солвера
   start({});
-  globalThis.__poker = { get HIST() { return HIST; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
+  globalThis.__poker = { get HIST() { return HIST; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, exploitAdj, resetProf, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
 }
 }
 </script>
