@@ -1,0 +1,19 @@
+{
+  "name": "Покер с солвером",
+  "short_name": "Покер",
+  "description": "Техасский холдем один на один против соперника, который играет по солверу. Бесплатно, без денег.",
+  "lang": "ru",
+  "id": "/poker/play/",
+  "start_url": "/poker/play/",
+  "scope": "/poker/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1d130c",
+  "theme_color": "#1d130c",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "/poker/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/poker/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/poker/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Покер с солвером</title>
+<meta name="description" content="Играть в техасский холдем один на один против соперника, который играет по солверу. Подсказка показывает, как сыграть руку правильно. Бесплатно, без денег и регистрации.">
+<link rel="canonical" href="https://horizonventures.app/poker/play/">
+<link rel="manifest" href="/poker/manifest.webmanifest">
+<meta name="theme-color" content="#1d130c">
+<link rel="icon" type="image/png" href="/poker/icons/favicon-48.png">
+<link rel="apple-touch-icon" href="/poker/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Покер">
+<meta property="og:title" content="Покер с солвером">
+<meta property="og:description" content="Холдем один на один против солвера. Бесплатно, без денег.">
+<meta property="og:image" content="https://horizonventures.app/poker/og.png">
+<meta property="og:url" content="https://horizonventures.app/poker/play/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1d130c;--ink:#f6efe3;--mut:#cbbfa9;--felt1:#1c7a4c;--felt2:#0b3d27;--rail:#6e3f22;--red:#e23b3b;--cream:#f3e3b5;--line:#3a2818}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.app{max-width:1240px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,3vw,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,3vw,env(safe-area-inset-left))}
+.top{margin-left:auto;display:flex;gap:8px;align-items:center}.top a{color:var(--cream);font-weight:600;min-height:44px;display:inline-flex;align-items:center;padding:0 6px}
+[data-install][hidden]{display:none}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:12px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0;font-weight:800}
+#info{color:var(--mut)}
+.wrap{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.tbl{position:relative;border:clamp(10px,1.6vw,16px) solid var(--rail);border-radius:clamp(90px,16vw,220px)/clamp(80px,13vw,170px);background:radial-gradient(ellipse at 50% 40%,var(--felt1),var(--felt2) 75%);box-shadow:inset 0 0 0 3px #00000040,0 14px 0 #0b0704,0 18px 40px #000a;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:10px;padding:clamp(18px,3vw,30px) 12px;min-height:420px}
+.seat{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.who{display:flex;align-items:center;gap:10px;background:#0008;border-radius:999px;padding:4px 14px 4px 4px}
+.who b{font-weight:600}.who span{color:var(--cream);font-weight:600}
+.ava{width:40px;height:40px;flex:none}
+.who .dl{color:#111}
+.dl{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#111;font-size:13px;font-weight:800}
+.cards{display:flex;gap:6px}
+.cd{--w:clamp(44px,8vw,66px);width:var(--w);height:calc(var(--w)*1.4);border-radius:8px;background:linear-gradient(160deg,#fff,#ece6da);color:#16110c;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 0 #0005,0 4px 10px #0006;line-height:1}
+.cd b{font-size:calc(var(--w)*.42);font-weight:800}.cd i{font-style:normal;font-size:calc(var(--w)*.42)}
+.cd.r{color:#c62828}
+.cd.bk{background:repeating-linear-gradient(45deg,#9d2a2a 0 6px,#7c1f1f 6px 12px);border:3px solid #fff}
+.cd.em{background:#ffffff14;box-shadow:inset 0 0 0 2px #ffffff30}
+.cd.win{outline:3px solid var(--cream);outline-offset:2px}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.pot{background:#0009;border-radius:999px;padding:4px 16px;color:var(--cream);font-weight:600}
+.bet{display:inline-flex;align-items:center;gap:6px;color:var(--cream);font-weight:600;min-height:24px}
+.chip{width:20px;height:20px;border-radius:50%;background:var(--red);border:4px dotted #fff;flex:none}
+.say{background:#fff;color:#1a120c;border-radius:14px;padding:6px 12px;font-size:15px;max-width:260px;position:relative}
+.res{background:#000b;border-radius:12px;padding:8px 16px;font-weight:600;text-align:center;color:var(--cream)}
+.hn{color:var(--cream);font-size:15px;min-height:22px}
+.ctl{margin-top:22px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:600;min-height:46px;padding:0 16px;border-radius:10px;border:0;background:#3b2a1c;color:var(--ink);cursor:pointer}
+button:hover{background:#4c3624}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+button.hot{background:var(--red);color:#fff}button.hot:hover{background:#f04a4a}
+button.big{flex:1;min-width:140px}
+button[disabled]{opacity:.5;cursor:default}
+.sz button{min-height:40px;padding:0 12px;font-size:15px}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--red);height:44px}
+.wait{color:var(--mut);min-height:46px;display:flex;align-items:center}
+aside{display:flex;flex-direction:column;gap:14px}
+.box{background:#2a1c12;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.box h2{font-size:18px;margin:0 0 8px}
+.opt{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;align-items:center;gap:8px;margin:6px 0;font-size:15px}
+.bar{height:12px;border-radius:6px;background:#ffffff14;overflow:hidden}.bar i{display:block;height:100%;background:var(--cream)}
+.opt.top .bar i{background:var(--red)}
+.mut{color:var(--mut);font-size:14px}
+ol.log{margin:0;padding-left:20px;max-height:260px;overflow:auto;font-size:15px}
+ol.log li.bad{color:#ffb4a8}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats b{display:block;font-size:24px;color:var(--cream)}
+.stats span{font-size:13px;color:var(--mut)}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+details li{margin:2px 0}
+label.ck{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+label.ck input{width:20px;height:20px;accent-color:var(--red)}
+@media(prefers-reduced-motion:no-preference){.cd.new{animation:dl .35s ease-out}@keyframes dl{from{transform:translateY(-14px);opacity:0}}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>Покер с солвером</h1><div id="info">Техасский холдем один на один</div><div class="top"><button data-install hidden>Установить</button><a href="/poker/">О приложении</a></div></header>
+<div class="wrap">
+<main>
+<section class="tbl" aria-label="Стол">
+  <div class="seat">
+    <div class="who"><svg class="ava" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#2b4a6b"/><rect x="7" y="13" width="26" height="11" rx="5.5" fill="#0d1b2a"/><circle cx="14" cy="18.5" r="3" fill="#7fe0ff"/><circle cx="26" cy="18.5" r="3" fill="#7fe0ff"/><path d="M13 29q7 4 14 0" stroke="#cfe6ff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="20" cy="4" r="2.4" fill="#e23b3b"/></svg><b>Солвер</b><span id="st1">1000</span><span id="d1"></span></div>
+    <div class="say" id="say">Привет! Жми «Раздать», начнём.</div>
+    <div class="cards" id="c1"></div>
+    <div class="bet" id="b1"></div>
+  </div>
+  <div class="mid">
+    <div class="pot" id="pot">Банк 0</div>
+    <div class="cards" id="board"></div>
+    <div id="res"></div>
+  </div>
+  <div class="seat">
+    <div class="bet" id="b0"></div>
+    <div class="cards" id="c0"></div>
+    <div class="hn" id="hn"></div>
+    <div class="who"><svg class="ava" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#b8742c"/><circle cx="20" cy="16" r="7" fill="#f6efe3"/><path d="M7 35q13-14 26 0" fill="#f6efe3"/></svg><b>Ты</b><span id="st0">1000</span><span id="d0"></span></div>
+  </div>
+</section>
+<section class="ctl" id="ctl" aria-live="polite"></section>
+</main>
+<aside>
+  <div class="box" id="hintBox">
+    <h2>Подсказка солвера</h2>
+    <label class="ck"><input type="checkbox" id="hintOn"> Показывать на каждом моём ходе</label>
+    <div id="hint" class="mut">Подсказка появится, когда будет твой ход.</div>
+  </div>
+  <div class="box">
+    <h2>Счёт</h2>
+    <div class="stats" id="stats"></div>
+    <div class="row" style="margin-top:10px"><button id="bReset">Начать партию заново</button></div>
+  </div>
+  <div class="box">
+    <h2>Эта раздача</h2>
+    <ol class="log" id="log"></ol>
+  </div>
+  <div class="box">
+    <details>
+      <summary>Комбинации, от сильной к слабой</summary>
+      <ol>
+        <li>Роял-флеш: A K Q J 10 одной масти</li>
+        <li>Стрит-флеш: пять подряд одной масти</li>
+        <li>Каре: четыре одинаковые</li>
+        <li>Фулл-хаус: тройка и пара</li>
+        <li>Флеш: пять одной масти</li>
+        <li>Стрит: пять подряд</li>
+        <li>Тройка</li>
+        <li>Две пары</li>
+        <li>Пара</li>
+        <li>Старшая карта</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Как играет солвер и как читать подсказку</summary>
+      <p class="mut">Солвер считает силу руки против диапазона соперника: всех рук, с которыми тот мог сыграть именно так. Он учитывает позицию, шансы банка и размер стека и смешивает ходы: одну и ту же руку иногда разыгрывает рейзом, иногда коллом, чтобы его нельзя было прочитать. Проценты в подсказке и есть эти частоты. Ход, который солвер почти не делает (реже 12%), отмечается в журнале как неточность.</p>
+      <p class="mut">Стеки по 1000, блайнды растут каждые 10 раздач. На баттоне малый блайнд: до флопа он ходит первым, после флопа последним.</p>
+    </details>
+  </div>
+</aside>
+</div>
+</div>
+<script>
+{
+const DOM = typeof document !== 'undefined';
+const TEST = !DOM;
+const RK = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const SU = ['♠','♥','♦','♣'];
+const NM = ['Ты', 'Солвер'];
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const P5 = 13 ** 5, P4 = 13 ** 4;
+
+// ---------- Оценка руки из 7 карт ----------
+function straightHi(m) {
+  for (let h = 12; h >= 4; h--) { const s = 0x1F << (h - 4); if ((m & s) === s) return h; }
+  return (m & 0x100F) === 0x100F ? 3 : -1;
+}
+function ev(cs) {
+  const cnt = new Array(13).fill(0), sc = [0,0,0,0], sm = [0,0,0,0]; let m = 0;
+  for (const c of cs) { const r = c >> 2, s = c & 3; cnt[r]++; sc[s]++; sm[s] |= 1 << r; m |= 1 << r; }
+  const E = (cat, ...k) => { let v = cat; for (let i = 0; i < 5; i++) v = v * 13 + (k[i] ?? 0); return v; };
+  let f = -1; for (let s = 0; s < 4; s++) if (sc[s] >= 5) f = s;
+  if (f >= 0) { const h = straightHi(sm[f]); if (h >= 0) return E(8, h); }
+  const q = [], t = [], p = [];
+  for (let r = 12; r >= 0; r--) { if (cnt[r] === 4) q.push(r); else if (cnt[r] === 3) t.push(r); else if (cnt[r] === 2) p.push(r); }
+  const K = (ex, n) => { const o = []; for (let r = 12; r >= 0 && o.length < n; r--) if (cnt[r] && !ex.includes(r)) o.push(r); return o; };
+  if (q.length) return E(7, q[0], ...K([q[0]], 1));
+  if (t.length && (t.length > 1 || p.length)) return E(6, t[0], t.length > 1 ? Math.max(t[1], p[0] ?? -1) : p[0]);
+  if (f >= 0) { const o = []; for (let r = 12; r >= 0 && o.length < 5; r--) if (sm[f] >> r & 1) o.push(r); return E(5, ...o); }
+  const h = straightHi(m); if (h >= 0) return E(4, h);
+  if (t.length) return E(3, t[0], ...K([t[0]], 2));
+  if (p.length > 1) return E(2, p[0], p[1], ...K([p[0], p[1]], 1));
+  if (p.length) return E(1, p[0], ...K([p[0]], 3));
+  return E(0, ...K([], 5));
+}
+const CATN = ['старшая карта','пара','две пары','тройка','стрит','флеш','фулл-хаус','каре','стрит-флеш'];
+function handName(v) {
+  const cat = Math.floor(v / P5), k = Math.floor(v / P4) % 13;
+  if (cat === 8 && k === 12) return 'роял-флеш';
+  return CATN[cat] + ' (' + RK[k] + ')';
+}
+
+// ---------- Таблица силы стартовых рук (169 классов) ----------
+let PCT = null;
+const hid = h => { const a = h[0] >> 2, b = h[1] >> 2, r1 = Math.max(a, b), r2 = Math.min(a, b); return r1 * 13 + r2 + (r1 !== r2 && (h[0] & 3) === (h[1] & 3) ? 169 : 0); };
+const pct = h => PCT[hid(h)];
+function equity(h, board, r, n) {
+  const used = new Set([...h, ...board]), rest = [];
+  for (let c = 0; c < 52; c++) if (!used.has(c)) rest.push(c);
+  const L = rest.length; let w = 0;
+  for (let i = 0; i < n; i++) {
+    let o1, o2, tr = 0;
+    do {
+      const a = Math.floor(Math.random() * L); let b = Math.floor(Math.random() * (L - 1)); if (b >= a) b++;
+      o1 = rest[a]; o2 = rest[b]; tr++;
+    } while (r < 1 && PCT && pct([o1, o2]) > r && tr < 40);
+    const bd = board.slice();
+    while (bd.length < 5) { const c = rest[Math.floor(Math.random() * L)]; if (c !== o1 && c !== o2 && !bd.includes(c)) bd.push(c); }
+    const me = ev([...h, ...bd]), op = ev([o1, o2, ...bd]);
+    w += me > op ? 1 : me === op ? .5 : 0;
+  }
+  return w / n;
+}
+function buildPct() {
+  try { const s = DOM && localStorage.getItem('poker-pct-v1'); if (s) { PCT = JSON.parse(s); return; } } catch (e) {}
+  const cls = [];
+  for (let a = 12; a >= 0; a--) for (let b = a; b >= 0; b--) {
+    if (a === b) cls.push({ id: a * 13 + b, h: [a * 4, b * 4 + 1], n: 6 });
+    else { cls.push({ id: a * 13 + b + 169, h: [a * 4, b * 4], n: 4 }); cls.push({ id: a * 13 + b, h: [a * 4, b * 4 + 1], n: 12 }); }
+  }
+  for (const c of cls) c.e = equity(c.h, [], 1, 400);
+  cls.sort((x, y) => y.e - x.e);
+  PCT = {}; let cum = 0;
+  for (const c of cls) { cum += c.n; PCT[c.id] = +(cum / 1326).toFixed(4); }
+  try { DOM && localStorage.setItem('poker-pct-v1', JSON.stringify(PCT)); } catch (e) {}
+}
+
+// ---------- Состояние игры ----------
+let S, GEN = 0;
+function newGame(keep) {
+  GEN++;
+  S = {
+    stacks: [1000, 1000], dealer: 1, handNo: 0, sb: 10, bb: 20, deck: [], hole: [[], []], board: [],
+    bets: [0, 0], pot: 0, street: 'idle', toAct: 0, lastRaise: 20, acted: [false, false], phase: 'between',
+    log: [], hist: [], rng: [1, 1], result: '', win: null, reveal: false,
+    say: 'Привет! Жми «Раздать», начнём.',
+    score: keep?.score || [0, 0], games: keep?.games || [0, 0], acc: keep?.acc || { good: 0, total: 0 },
+    showHint: keep?.showHint ?? true
+  };
+}
+const cur = () => Math.max(S.bets[0], S.bets[1]);
+const need = p => S.stacks[p] > 0 && (S.bets[p] < cur() || (!S.acted[p] && S.stacks[1 - p] > 0));
+const canRaise = p => S.stacks[p] > cur() - S.bets[p] && S.stacks[1 - p] > 0;
+const minTo = p => Math.min(cur() + S.lastRaise, S.bets[p] + S.stacks[p]);
+const raisesPre = () => S.hist.filter(h => h.s === 'preflop' && h.t === 'raise').length;
+const potTotal = () => S.pot + S.bets[0] + S.bets[1];
+function post(p, a) { a = Math.min(a, S.stacks[p]); S.stacks[p] -= a; S.bets[p] += a; return a; }
+function log(t, cls) { S.log.push(cls ? { t, c: cls } : t); }
+
+function shuffle() {
+  const d = []; for (let i = 0; i < 52; i++) d.push(i);
+  const r = new Uint32Array(52); (globalThis.crypto || require('crypto').webcrypto).getRandomValues(r);
+  for (let i = 51; i > 0; i--) { const j = r[i] % (i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+  return d;
+}
+
+function startHand() {
+  if (S.phase === 'over') newGame(S);
+  S.handNo++;
+  const lvl = Math.floor((S.handNo - 1) / 10);
+  S.sb = 10 * 2 ** lvl; S.bb = S.sb * 2;
+  S.dealer = 1 - S.dealer;
+  S.deck = shuffle();
+  S.hole = [[S.deck.pop(), S.deck.pop()], [S.deck.pop(), S.deck.pop()]];
+  S.board = []; S.pot = 0; S.bets = [0, 0]; S.street = 'preflop'; S.reveal = false; S.result = ''; S.win = null;
+  S.hist = []; S.rng = [1, 1]; S.log = []; S.acted = [false, false];
+  log(`Раздача ${S.handNo}, блайнды ${S.sb}/${S.bb}. Баттон: ${NM[S.dealer] === 'Ты' ? 'ты' : 'солвер'}.`);
+  post(S.dealer, S.sb); post(1 - S.dealer, S.bb);
+  S.lastRaise = S.bb; S.toAct = S.dealer; S.phase = 'bet';
+  if (!TEST) S.say = pick(['Поехали.', 'Посмотрим, что пришло.', 'Удачи.', 'Раздаю.', 'Ну-ка...']);
+  advance(false);
+}
+
+function updRange(p, t, n, call) {
+  let r = S.rng[p];
+  if (S.street === 'preflop') {
+    if (t === 'raise') r = Math.min(r, n === 0 ? .8 : n === 1 ? .14 : .05);
+    else if (t === 'call') r = Math.min(r, n === 0 ? .85 : n === 1 ? .75 : n === 2 ? .28 : .06);
+  } else {
+    if (t === 'raise') r *= .6; else if (t === 'call') r *= .8;
+  }
+  S.rng[p] = Math.max(.02, r);
+}
+
+function act(p, t, to) {
+  if (S.phase !== 'bet' || S.toAct !== p) return;
+  const c = cur(), call = c - S.bets[p], n = raisesPre();
+  if (t === 'fold' && call === 0) t = 'check';
+  if (t === 'check' && call > 0) t = 'call';
+  if (t === 'call' && call === 0) t = 'check';
+  if (t === 'raise' && !canRaise(p)) t = call > 0 ? 'call' : 'check';
+  if (p === 0) grade(t);
+  if (t === 'fold') {
+    S.hist.push({ p, t, s: S.street });
+    log(`${NM[p]}: фолд`);
+    const w = 1 - p, won = potTotal();
+    S.stacks[w] += won; S.pot = 0; S.bets = [0, 0];
+    return endHand(w, w === 0 ? `Солвер сбросил. Банк ${won} твой.` : `Ты сбросил. Солвер забирает ${won}.`);
+  }
+  if (t === 'check') log(`${NM[p]}: чек`);
+  if (t === 'call') { const a = post(p, call); log(`${NM[p]}: колл ${a}${S.stacks[p] === 0 ? ', олл-ин' : ''}`); }
+  if (t === 'raise') {
+    const mx = S.bets[p] + S.stacks[p];
+    to = Math.round(clamp(to, minTo(p), mx));
+    if (to - c >= S.lastRaise) S.lastRaise = to - c;
+    post(p, to - S.bets[p]); S.acted[1 - p] = false;
+    log(`${NM[p]}: ${c === 0 ? 'ставка' : 'рейз до'} ${to}${S.stacks[p] === 0 ? ', олл-ин' : ''}`);
+  }
+  updRange(p, t, n, call);
+  S.hist.push({ p, t, s: S.street, to });
+  S.acted[p] = true;
+  advance(true);
+}
+
+function advance(fromAct) {
+  const a = S.toAct, b = 1 - a, first = fromAct ? b : a, second = fromAct ? a : b;
+  if (need(first)) S.toAct = first;
+  else if (need(second)) S.toAct = second;
+  else return endStreet();
+  commit();
+}
+
+function dealNext() {
+  const nx = { preflop: 'flop', flop: 'turn', turn: 'river' }[S.street];
+  S.deck.pop();
+  const k = nx === 'flop' ? 3 : 1;
+  for (let i = 0; i < k; i++) S.board.push(S.deck.pop());
+  S.street = nx;
+}
+
+function endStreet() {
+  const [a, b] = S.bets;
+  if (a !== b) { const hi = a > b ? 0 : 1, d = Math.abs(a - b); S.stacks[hi] += d; S.bets[hi] -= d; }
+  S.pot += S.bets[0] + S.bets[1]; S.bets = [0, 0];
+  if (S.street === 'river') return showdown();
+  if (S.stacks[0] === 0 || S.stacks[1] === 0) return runout();
+  dealNext();
+  S.acted = [false, false]; S.lastRaise = S.bb; S.toAct = 1 - S.dealer;
+  advance(false);
+}
+
+async function runout() {
+  S.phase = 'runout'; S.reveal = true;
+  if (TEST) { while (S.street !== 'river') dealNext(); return showdown(); }
+  const g = GEN;
+  save(); render();
+  while (S.street !== 'river') { await sleep(950); if (g !== GEN) return; dealNext(); save(); render(); }
+  await sleep(800);
+  if (g !== GEN) return;
+  showdown();
+}
+
+function showdown() {
+  S.reveal = true;
+  const e = [ev([...S.hole[0], ...S.board]), ev([...S.hole[1], ...S.board])];
+  const pot = S.pot; S.pot = 0;
+  const hn = e.map(handName);
+  log(`Вскрытие: у тебя ${hn[0]}, у солвера ${hn[1]}.`);
+  if (e[0] === e[1]) {
+    const h = Math.floor(pot / 2); S.stacks[0] += h; S.stacks[1] += h; S.stacks[1 - S.dealer] += pot - 2 * h;
+    endHand(-1, `Ничья, банк ${pot} пополам: ${hn[0]}.`);
+  } else {
+    const w = e[0] > e[1] ? 0 : 1; S.stacks[w] += pot;
+    endHand(w, w === 0 ? `Ты выиграл ${pot}: ${hn[0]}.` : `Солвер выиграл ${pot}: ${hn[1]}.`);
+  }
+}
+
+function endHand(w, msg) {
+  S.result = msg; S.win = w;
+  if (w >= 0) S.score[w]++;
+  log(msg);
+  if (S.stacks[0] === 0 || S.stacks[1] === 0) {
+    const g = S.stacks[0] === 0 ? 1 : 0; S.games[g]++; S.phase = 'over';
+    S.result += g === 0 ? ' Все фишки твои, партия за тобой!' : ' Солвер забрал все фишки.';
+    S.say = g === 0 ? 'Сильно. Реванш?' : 'Хорошая партия. Ещё одну?';
+  } else {
+    S.phase = 'between';
+    if (!TEST) S.say = w === 1 ? pick(['Этот мой.', 'Спасибо за фишки.', 'Математика.', 'Бывает.']) : w === 0 ? pick(['Хорошо сыграно.', 'Твой банк.', 'Ладно, следующий.', 'Запомню.']) : 'Поровну.';
+  }
+  commit();
+}
+
+// ---------- Стратегия солвера ----------
+const eqCache = new Map();
+function eqFor(p) {
+  const k = [S.handNo, S.street, S.board.join(','), S.rng[1 - p].toFixed(3), p].join('|');
+  if (!eqCache.has(k)) { if (eqCache.size > 200) eqCache.clear(); eqCache.set(k, equity(S.hole[p], S.board, S.rng[1 - p], TEST ? 150 : 700)); }
+  return eqCache.get(k);
+}
+
+function policy(p) {
+  const o = 1 - p, c = cur(), call = c - S.bets[p], pt = potTotal(), bb = S.bb;
+  const maxTo = S.bets[p] + S.stacks[p], cr = canRaise(p);
+  const eff = Math.min(S.stacks[p] + S.bets[p], S.stacks[o] + S.bets[o]) / bb;
+  const opts = [];
+  const add = (t, f, to) => {
+    if (f <= .001) return;
+    if (t === 'raise') { if (!cr) t = call > 0 ? 'call' : 'check'; else to = Math.round(clamp(to, minTo(p), maxTo)); }
+    if (t === 'fold' && call === 0) t = 'check';
+    if (t !== 'raise') to = undefined;
+    const ex = opts.find(x => x.t === t && x.to === to);
+    if (ex) ex.f += f; else opts.push({ t, f, to });
+  };
+  const passive = call > 0 ? 'call' : 'check';
+  let eq = null;
+  if (S.street === 'preflop') {
+    const pc = pct(S.hole[p]), n = raisesPre();
+    if (eff <= 13) {
+      // короткие стеки: олл-ин или фолд
+      if (n === 0 && call > 0) { const th = clamp(1.05 - .047 * eff, .4, 1); pc < th ? add('raise', 1, maxTo) : add('fold', 1); }
+      else if (call > 0) {
+        const th = clamp(.83 - .046 * eff + (call < bb * 2 ? .15 : 0), .15, 1);
+        if (pc < th * .5) add('raise', 1, maxTo); else if (pc < th) add('call', 1); else add('fold', 1);
+      } else { pc < .35 ? add('raise', 1, maxTo) : add('check', 1); }
+    } else if (n === 0) {
+      if (call > 0) { // баттон ходит первым
+        if (pc < .70) add('raise', 1, bb * 2.5);
+        else if (pc < .82) { add('raise', .55, bb * 2.5); add('call', .2); add('fold', .25); }
+        else { add('call', .1); add('fold', .9); }
+      } else { // большой блайнд против лимпа
+        if (pc < .25) add('raise', 1, bb * 3.5);
+        else if (pc < .4) { add('raise', .3, bb * 3.5); add('check', .7); }
+        else add('check', 1);
+      }
+    } else if (n === 1) { // против опена
+      const sz = c / bb, callTh = clamp(.82 - (sz - 2.5) * .09, .25, .88);
+      if (pc < .05) add('raise', 1, c * 3);
+      else if (pc < .11) { add('raise', .7, c * 3); add('call', .3); }
+      else if (pc > .52 && pc < .64 && pc < callTh) { add('raise', .3, c * 3); add('call', .7); }
+      else if (pc < callTh) add('call', 1);
+      else add('fold', 1);
+    } else if (n === 2) { // против 3-бета
+      const to4 = eff < 45 ? maxTo : c * 2.3;
+      if (pc < .035) add('raise', 1, to4);
+      else if (pc < .07) { add('raise', .5, to4); add('call', .5); }
+      else if (pc < .30) add('call', 1);
+      else if (pc < .36) { add('raise', .12, to4); add('fold', .88); }
+      else add('fold', 1);
+    } else { // против 4-бета и дальше
+      if (pc < .025) add('raise', 1, maxTo);
+      else if (pc < .07) add('call', 1);
+      else add('fold', 1);
+    }
+  } else {
+    eq = eqFor(p);
+    const pf = S.hist.filter(h => h.s === 'preflop' && h.t === 'raise').pop();
+    const aggr = pf ? pf.p === p : false, river = S.street === 'river';
+    const bet = fr => c + (pt + call) * fr;
+    if (call === 0) {
+      if (eq > .75) {
+        if (river && eq > .88) { add('raise', .45, bet(1.25)); add('raise', .4, bet(.75)); add('check', .15); }
+        else { add('raise', .75, bet(.75)); add('raise', .1, bet(.33)); add('check', .15); }
+      } else if (eq > .55) { const f = aggr ? .55 : .3; add('raise', f, bet(.33)); add('check', 1 - f); }
+      else if (eq > .36) { const f = aggr && !river ? .25 : .08; add('raise', f, bet(.33)); add('check', 1 - f); }
+      else { const f = river ? .22 : aggr ? .4 : .2; add('raise', f, river ? bet(.75) : bet(.33)); add('check', 1 - f); }
+    } else {
+      const po = call / (pt + call), margin = river ? 0 : -.04;
+      if (eq > .82) { add('raise', .6, c + (pt + call) * .8); add('call', .4); }
+      else if (eq > .62 && eq > po + .2) { add('raise', .2, c + (pt + call) * .8); add('call', .8); }
+      else if (eq > po + margin + .06) add('call', 1);
+      else if (eq > po + margin - .04) { add('call', .5); add('fold', .5); }
+      else if (!river && eq > .2) { add('raise', .08, c + (pt + call) * .8); add('fold', .92); }
+      else add('fold', 1);
+    }
+  }
+  const sum = opts.reduce((s, x) => s + x.f, 0);
+  opts.forEach(x => x.f /= sum);
+  opts.sort((a, b) => b.f - a.f);
+  if (!opts.length) opts.push({ t: passive, f: 1 });
+  return { opts, eq };
+}
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function choose(opts) { let r = Math.random(); for (const o of opts) { r -= o.f; if (r <= 0) return o; } return opts[0]; }
+
+function optLabel(p, o) {
+  const call = cur() - S.bets[p];
+  if (o.t === 'fold') return 'Фолд';
+  if (o.t === 'check') return 'Чек';
+  if (o.t === 'call') return 'Колл ' + Math.min(call, S.stacks[p]);
+  if (o.to >= S.bets[p] + S.stacks[p]) return 'Олл-ин ' + o.to;
+  if (S.street === 'preflop') return 'Рейз до ' + +(o.to / S.bb).toFixed(1) + 'bb';
+  const add = o.to - cur(), pt = potTotal() + call;
+  const fr = add / pt;
+  const nm = fr < .4 ? '⅓ банка' : fr < .6 ? '½ банка' : fr < .9 ? '¾ банка' : fr < 1.1 ? 'банк' : 'овербет';
+  return (cur() === 0 ? 'Ставка ' : 'Рейз до ') + o.to + ' (' + nm + ')';
+}
+
+function grade(t) {
+  const { opts } = policy(0);
+  const f = opts.filter(o => o.t === t).reduce((s, o) => s + o.f, 0);
+  S.acc.total++;
+  if (f >= .12) S.acc.good++;
+  else {
+    const best = opts[0];
+    log(`Неточность: солвер так играет в ${Math.round(f * 100)}% случаев. Чаще всего здесь: ${optLabel(0, best).toLowerCase()} (${Math.round(best.f * 100)}%).`, 'bad');
+  }
+}
+
+let aiBusy = false;
+async function aiTurn() {
+  if (aiBusy) return;
+  aiBusy = true;
+  const g = GEN;
+  const tok = S.handNo + S.street + S.hist.length;
+  render();
+  await sleep(500 + Math.random() * 700);
+  aiBusy = false;
+  if (g !== GEN) return;
+  if (S.phase !== 'bet' || S.toAct !== 1 || tok !== S.handNo + S.street + S.hist.length) return;
+  const o = choose(policy(1).opts);
+  act(1, o.t, o.to);
+}
+
+// ---------- Сохранение ----------
+function save() {
+  if (!DOM) return;
+  try { localStorage.setItem('poker-state-v1', JSON.stringify(S)); } catch (e) {}
+}
+function commit() {
+  save(); render();
+  if (!TEST && S.phase === 'bet' && S.toAct === 1) aiTurn();
+}
+
+// ---------- Отрисовка ----------
+const card = (c, cls = '') => `<div class="cd ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : ''} ${cls}"><b>${RK[c >> 2]}</b><i>${SU[c & 3]}</i></div>`;
+const back = '<div class="cd bk"></div>', empty = '<div class="cd em"></div>';
+let lastBoardLen = 0, lastHand = 0;
+
+function render() {
+  if (!DOM) return;
+  const inHand = S.street !== 'idle' && S.handNo > 0;
+  $('info').textContent = S.handNo ? `Раздача ${S.handNo} · блайнды ${S.sb}/${S.bb}` : 'Техасский холдем один на один';
+  $('st0').textContent = S.stacks[0]; $('st1').textContent = S.stacks[1];
+  $('d0').innerHTML = inHand && S.dealer === 0 ? '<span class="dl" title="Баттон">D</span>' : '';
+  $('d1').innerHTML = inHand && S.dealer === 1 ? '<span class="dl" title="Баттон">D</span>' : '';
+  $('say').textContent = S.say;
+  const fresh = S.handNo !== lastHand;
+  $('c0').innerHTML = inHand ? S.hole[0].map(c => card(c, fresh ? 'new' : '')).join('') : empty + empty;
+  $('c1').innerHTML = inHand ? (S.reveal ? S.hole[1].map(c => card(c)).join('') : back + back) : empty + empty;
+  let bh = '';
+  for (let i = 0; i < 5; i++) bh += S.board[i] !== undefined ? card(S.board[i], i >= lastBoardLen && !fresh ? 'new' : '') : empty;
+  $('board').innerHTML = bh;
+  lastBoardLen = S.board.length; lastHand = S.handNo;
+  $('pot').textContent = 'Банк ' + potTotal();
+  for (const p of [0, 1]) $('b' + p).innerHTML = S.bets[p] > 0 ? `<span class="chip"></span>${S.bets[p]}` : '';
+  $('hn').textContent = inHand && S.board.length >= 3 ? 'У тебя: ' + handName(ev([...S.hole[0], ...S.board])) : '';
+  const res = $('res');
+  if ((S.phase === 'between' || S.phase === 'over') && S.result) { res.className = 'res'; res.textContent = S.result; } else { res.className = ''; res.textContent = ''; }
+
+  // кнопки
+  const ctl = $('ctl');
+  if (S.phase === 'bet' && S.toAct === 0) {
+    const call = cur() - S.bets[0], cr = canRaise(0);
+    const mn = minTo(0), mx = S.bets[0] + S.stacks[0];
+    let def = S.street === 'preflop' ? (raisesPre() === 0 ? Math.round(S.bb * 2.5) : cur() * 3) : Math.round(cur() + (potTotal() + call) * .5);
+    def = clamp(def, mn, mx);
+    let sizes;
+    if (S.street === 'preflop') sizes = raisesPre() === 0 ? [['2.5bb', S.bb * 2.5], ['3bb', S.bb * 3], ['4bb', S.bb * 4]] : [['×2.5', cur() * 2.5], ['×3', cur() * 3], ['×4', cur() * 4]];
+    else sizes = [['⅓', .33], ['½', .5], ['¾', .75], ['Банк', 1]].map(([l, f]) => [l, cur() + (potTotal() + call) * f]);
+    sizes.push(['Олл-ин', mx]);
+    ctl.innerHTML = `<div class="row">
+      ${call > 0 ? '<button class="big" id="bF">Фолд</button>' : ''}
+      <button class="big" id="bC">${call > 0 ? 'Колл ' + Math.min(call, S.stacks[0]) : 'Чек'}</button>
+      ${cr ? '<button class="big hot" id="bR"></button>' : ''}
+    </div>
+    ${cr ? `<div class="row sz"><input type="range" id="amt" min="${mn}" max="${mx}" step="1" value="${def}" aria-label="Размер ставки">
+      ${sizes.map(([l, v]) => `<button data-v="${Math.round(clamp(v, mn, mx))}">${l}</button>`).join('')}</div>` : ''}`;
+    if (cr) setRaiseLabel();
+  } else if (S.phase === 'bet') {
+    ctl.innerHTML = '<div class="wait">Солвер думает…</div>';
+  } else if (S.phase === 'runout') {
+    ctl.innerHTML = '<div class="wait">Олл-ин. Открываем карты…</div>';
+  } else if (S.phase === 'over') {
+    ctl.innerHTML = '<div class="row"><button class="big hot" id="bN">Новая партия</button></div>';
+  } else {
+    ctl.innerHTML = `<div class="row"><button class="big hot" id="bD">${S.handNo ? 'Следующая раздача' : 'Раздать'}</button></div>`;
+  }
+
+  // подсказка
+  $('hintOn').checked = !!S.showHint;
+  const hint = $('hint');
+  if (S.phase === 'bet' && S.toAct === 0) {
+    if (S.showHint) {
+      const { opts, eq } = policy(0);
+      const call = cur() - S.bets[0];
+      let h = opts.map((o, i) => `<div class="opt ${i === 0 ? 'top' : ''}"><span>${optLabel(0, o)}</span><div class="bar"><i style="width:${Math.round(o.f * 100)}%"></i></div><span>${Math.round(o.f * 100)}%</span></div>`).join('');
+      const facts = [];
+      if (S.street === 'preflop') facts.push(`Твоя рука сильнее ${Math.round((1 - pct(S.hole[0])) * 100)}% стартовых рук.`);
+      else facts.push(`Шанс выиграть против диапазона соперника: ${Math.round(eq * 100)}%.`);
+      if (call > 0) facts.push(`Колл ${call} в банк ${potTotal() + call}: окупается, если выигрываешь от ${Math.round(call / (potTotal() + call) * 100)}% раз.`);
+      if (S.street !== 'preflop') facts.push(`Диапазон соперника сейчас: примерно лучшие ${Math.round(S.rng[1] * 100)}% рук.`);
+      hint.className = '';
+      hint.innerHTML = h + `<p class="mut">${facts.join(' ')}</p>`;
+    } else { hint.className = 'mut'; hint.innerHTML = '<button id="bH">Показать подсказку</button>'; }
+  } else { hint.className = 'mut'; hint.textContent = 'Подсказка появится, когда будет твой ход.'; }
+
+  // счёт и журнал
+  const acc = S.acc.total ? Math.round(S.acc.good / S.acc.total * 100) + '%' : '—';
+  $('stats').innerHTML = `<div><b>${S.score[0]}:${S.score[1]}</b><span>раздачи ты : солвер</span></div><div><b>${S.games[0]}:${S.games[1]}</b><span>партии</span></div><div><b>${acc}</b><span>ходов по солверу</span></div>`;
+  const ol = $('log'); ol.innerHTML = '';
+  for (const l of S.log) { const li = document.createElement('li'); if (typeof l === 'object') { li.textContent = l.t; li.className = l.c; } else li.textContent = l; ol.appendChild(li); }
+  ol.scrollTop = ol.scrollHeight;
+}
+
+function setRaiseLabel() {
+  const a = $('amt'), b = $('bR'); if (!a || !b) return;
+  const v = +a.value, mx = S.bets[0] + S.stacks[0];
+  b.textContent = v >= mx ? 'Олл-ин ' + v : (cur() === 0 ? 'Ставка ' : 'Рейз до ') + v;
+}
+
+// ---------- Запуск ----------
+function start(d) {
+  buildPct();
+  let st = d && d.stacks ? d : null;
+  if (!st && DOM) { try { st = JSON.parse(localStorage.getItem('poker-state-v1') || 'null'); } catch (e) {} }
+  if (st && st.stacks) S = st; else newGame();
+  if (!DOM) return;
+  const ctl = $('ctl');
+  ctl.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'bD') startHand();
+    else if (b.id === 'bN') { newGame(S); startHand(); }
+    else if (b.id === 'bF') act(0, 'fold');
+    else if (b.id === 'bC') act(0, 'call');
+    else if (b.id === 'bR') act(0, 'raise', +$('amt').value);
+    else if (b.dataset.v) { $('amt').value = b.dataset.v; setRaiseLabel(); }
+  });
+  ctl.addEventListener('input', e => { if (e.target.id === 'amt') setRaiseLabel(); });
+  $('bReset').addEventListener('click', () => { newGame(S); save(); render(); });
+  $('hintOn').addEventListener('change', e => { S.showHint = e.target.checked; save(); render(); });
+  $('hint').addEventListener('click', e => { if (e.target.id === 'bH') { S.showHint = true; save(); render(); } });
+  render();
+  if (S.phase === 'runout') runout();
+  else if (S.phase === 'bet' && S.toAct === 1) aiTurn();
+}
+
+if (DOM) {
+  start({});
+} else {
+  // режим проверки в node: солвер против солвера
+  start({});
+  globalThis.__poker = { get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
+}
+}
+</script>
+<script src="/poker/install.js"></script>
+</body>
+</html>
