@@ -62,6 +62,11 @@ h1{font-family:var(--serif);font-size:clamp(28px,4.2vw,44px);line-height:1.05;ma
 .cd.deck{box-shadow:inset 0 0 0 3px #3a0c13,inset 0 0 0 4px #c9a45c,2px 2px 0 #3a0c13,3px 3px 0 #c9a45c88,5px 5px 0 #3a0c13,6px 6px 0 #c9a45c88,0 10px 18px #0009}
 .cd.win{transform:translateY(-7px);box-shadow:0 0 0 2px var(--gold),0 0 22px #c9a45c66,0 10px 20px #000a}
 .cd.dim{filter:brightness(.5) saturate(.6)}
+.cd.gh{opacity:.82;outline:1.5px dashed #c9a45caa;outline-offset:3px;filter:saturate(.75)}
+.rab{color:var(--mut);margin:0 0 10px;line-height:1.45}.rab b{color:var(--ink,#f3ead8)}
+.pre{align-items:center}.pre .mut{font-size:.9em}.pre button[aria-pressed="true"]{border-color:#e8cf94;color:#e8cf94;box-shadow:inset 0 0 0 1px #c9a45c88}
+.row.ex{margin-top:8px}.row.ex button{flex:1;min-height:40px}
+.opt2{display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--mut);font-size:.92em}
 .mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 .pot{display:inline-flex;align-items:center;gap:8px;background:#0a0907cc;border:1px solid #c9a45c40;letter-spacing:.03em;border-radius:999px;padding:4px 16px 4px 8px;color:var(--cream);font-weight:600;min-height:34px}
 .stk{display:inline-flex;flex-direction:column-reverse;padding-top:2px}.stk .chip+.chip{margin-bottom:-17px}
@@ -371,6 +376,13 @@ function buildPct() {
 // ---------- Состояние игры ----------
 let S, GEN = 0;
 // уровень соперника: 0 новичок, 1 любитель, 2 солвер (по умолчанию)
+// скорость соперников (0 — обычно, 1 — быстро) и «после фолда сразу следующая раздача»
+let SPD = 0, AUTONX = false;
+function prefLoad() { if (!DOM) return; try { SPD = localStorage.getItem('poker-speed') === '1' ? 1 : 0; AUTONX = localStorage.getItem('poker-autonext') === '1'; } catch (e) {} }
+function prefSave() { if (!DOM) return; try { localStorage.setItem('poker-speed', String(SPD)); localStorage.setItem('poker-autonext', AUTONX ? '1' : '0'); } catch (e) {} }
+const wait = (a, b) => SPD ? 110 + Math.random() * 120 : a + Math.random() * b;
+// докрутка: какие карты пришли бы до ривера, на результат не влияет
+function rabbit(deck, n) { const d = deck.slice(), out = []; let len = n; while (len < 5) { d.pop(); const k = len === 0 ? 3 : 1; for (let j = 0; j < k; j++) out.push(d.pop()); len += k; } return out; }
 function lvlSaved() { if (!DOM) return 2; try { const v = localStorage.getItem('poker-lvl'); return v == null ? 2 : clamp(+v, 0, 2); } catch (e) { return 2; } }
 function newGame(keep) {
   GEN++;
@@ -604,8 +616,8 @@ async function runout() {
   if (TEST) { while (S.street !== 'river') dealNext(); return showdown(); }
   const g = GEN;
   save(); render();
-  while (S.street !== 'river') { await sleep(950); if (g !== GEN) return; dealNext(); save(); render(); }
-  await sleep(800);
+  while (S.street !== 'river') { await sleep(SPD ? 450 : 950); if (g !== GEN) return; dealNext(); save(); render(); }
+  await sleep(SPD ? 400 : 800);
   if (g !== GEN) return;
   showdown();
 }
@@ -896,7 +908,7 @@ async function aiTurn() {
   const g = GEN;
   const tok = S.handNo + S.street + S.hist.length;
   render();
-  await sleep(500 + Math.random() * 700);
+  await sleep(wait(500, 700));
   aiBusy = false;
   if (g !== GEN) return;
   if (S.phase !== 'bet' || S.toAct !== 1 || tok !== S.handNo + S.street + S.hist.length) return;
@@ -921,6 +933,9 @@ const card = (c, cls = '') => {
   return `<div class="cd ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : ''} ${cls}${ex}"><span class="k">${RK[c >> 2]}<small>${SU[c & 3]}</small></span><i>${SU[c & 3]}</i></div>`;
 };
 const back = '<div class="cd bk"></div>', empty = '<div class="cd em"></div>';
+const exRow = h => h ? `<div class="row ex">${h}</div>` : '';
+const ghost = c => `<div class="cd gh new ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : ''}" title="Пришла бы"><span class="k">${RK[c >> 2]}<small>${SU[c & 3]}</small></span><i>${SU[c & 3]}</i></div>`;
+const rabTxt = (hole, board, rab) => `<div class="rab">Докрутили стол: пришло бы <b>${rab.map(c => RK[c >> 2] + SU[c & 3]).join(' ')}</b>${hole ? `. У тебя было бы: <b>${handName(ev([...hole, ...board, ...rab]))}</b>` : ''}.</div>`;
 let lastBoardLen = 0, lastHand = 0, lastRev = -1, lastBets = [0, 0];
 // стопка фишек банка: чем больше банк, тем выше
 const stack = v => { if (v <= 0) return ''; const n = clamp(Math.ceil(v / 100), 1, 5); let h = ''; for (let i = 0; i < n; i++) h += `<span class="chip c${i % 3 + 1}"></span>`; return `<span class="stk">${h}</span>`; };
@@ -1229,7 +1244,9 @@ function musUi() {
 function render() {
   if (!DOM) return;
   document.querySelector('.tbl').hidden = TB > 2; $('mt').hidden = TB < 3;
-  $('tblBox').innerHTML = tblSeg() + `<p class="mut" style="margin:8px 0 0">${TB > 2 ? 'Кеш-стол на ' + TB + ': стеки по 100 блайндов, позиции подписаны у мест. Таблицы солвера, утечки и тренажёр пока для игры один на один.' : 'Один на один: до флопа соперник играет по точным таблицам солвера.'}</p>`;
+  $('tblBox').innerHTML = tblSeg() + `<p class="mut" style="margin:8px 0 0">${TB > 2 ? 'Кеш-стол на ' + TB + ': стеки по 100 блайндов, позиции подписаны у мест. Таблицы солвера, утечки и тренажёр пока для игры один на один.' : 'Один на один: до флопа соперник играет по точным таблицам солвера.'}</p>`
+    + `<p class="mut" style="margin:12px 0 6px">Скорость соперников</p><div class="seg" role="group" aria-label="Скорость соперников"><button data-spd="0" aria-pressed="${!SPD}">Обычно</button><button data-spd="1" aria-pressed="${!!SPD}">Быстро</button></div>`
+    + (TB > 2 ? `<label class="opt2"><input type="checkbox" id="autoNx"${AUTONX ? ' checked' : ''}> После моего фолда сразу следующая раздача</label>` : '');
   if (TB > 2) { const sb = $('snd'); if (sb) sb.setAttribute('aria-pressed', Snd.on ? 'true' : 'false'); musUi(); return renderM(); }
   $('hintBox').querySelector('h2').textContent = 'Подсказка солвера';
   const inHand = S.street !== 'idle' && S.handNo > 0;
@@ -1248,11 +1265,12 @@ function render() {
   $('c0').innerHTML = inHand ? S.hole[0].map(c => card(c, fresh ? 'new' : '')).join('') : empty + empty;
   const flip = S.reveal && lastRev !== S.handNo;
   if (S.reveal) lastRev = S.handNo;
-  $('c1').innerHTML = inHand ? (S.reveal ? S.hole[1].map(c => card(c, flip ? 'flip' : '')).join('') : (fresh ? '<div class="cd bk new"></div><div class="cd bk new"></div>' : back + back)) : empty + empty;
+  const pk1 = S.peek === S.handNo && (S.phase === 'between' || S.phase === 'over');
+  $('c1').innerHTML = inHand ? (S.reveal || pk1 ? S.hole[1].map(c => card(c, flip ? 'flip' : '')).join('') : (fresh ? '<div class="cd bk new"></div><div class="cd bk new"></div>' : back + back)) : empty + empty;
   document.querySelector('.tbl').classList.toggle('idle', !inHand);
   let bh = '';
   if (!inHand) bh = '<div class="cd bk deck" title="Колода"></div>';
-  else for (let i = 0; i < 5; i++) bh += S.board[i] !== undefined ? card(S.board[i], i >= lastBoardLen && !fresh ? 'new' : '') : empty;
+  else for (let i = 0; i < 5; i++) bh += S.board[i] !== undefined ? card(S.board[i], i >= lastBoardLen && !fresh ? 'new' : '') : S.rab && S.rab.n === S.handNo ? ghost(S.rab.c[i - S.board.length]) : empty;
   $('board').innerHTML = bh;
   lastBoardLen = S.board.length; lastHand = S.handNo;
   $('pot').innerHTML = stack(potTotal()) + 'Банк ' + potTotal();
@@ -1294,7 +1312,8 @@ function render() {
     ctl.innerHTML = (gs ? `<div class="gsum">${gs.t}</div>` : '') + `<div class="row"><button class="big hot" id="bN">Новая партия</button>${gs && gs.worst >= 0 ? `<button class="big" data-h="${gs.worst}">Худшая раздача №${gs.wn}</button>` : `<button class="big" id="bRv">Разбор раздачи</button>`}</div>` + lvlSeg();
   } else {
     const last = HIST[HIST.length - 1], hasRv = S.handNo && last && last.n === S.handNo, b = hasRv ? badN(last) : 0;
-    ctl.innerHTML = `<div class="row"><button class="big hot${S.handNo ? '' : ' pulse'}" id="bD">${S.handNo ? 'Следующая раздача' : 'Раздать'}</button>${hasRv ? `<button class="big" id="bRv">Разбор${b ? ` <span class="mk b">✗${b}</span>` : last.dec.length ? ' <span class="mk g">✓</span>' : ''}</button>` : ''}</div>${S.handNo ? '' : tblSeg() + lvlSeg()}`;
+    const canRab = S.handNo && S.board.length < 5 && !(S.rab && S.rab.n === S.handNo);
+    ctl.innerHTML = (S.rab && S.rab.n === S.handNo ? rabTxt(S.hole[0], S.board, S.rab.c) : '') + `<div class="row"><button class="big hot${S.handNo ? '' : ' pulse'}" id="bD">${S.handNo ? 'Следующая раздача' : 'Раздать'}</button>${hasRv ? `<button class="big" id="bRv">Разбор${b ? ` <span class="mk b">✗${b}</span>` : last.dec.length ? ' <span class="mk g">✓</span>' : ''}</button>` : ''}</div>${exRow((canRab ? '<button id="bRh">Докрутить стол</button>' : '') + (S.handNo && !S.reveal && S.peek !== S.handNo ? '<button id="bPk">Показать карты</button>' : ''))}${S.handNo ? '' : tblSeg() + lvlSeg()}`;
   }
 
   // подсказка
@@ -1678,7 +1697,7 @@ function mStartHand() {
   }
   M.handNo++; M.btn = (M.btn + 1) % M.n;
   M.deck = shuffle(); M.board = []; M.pot = 0; M.street = 'preflop'; M.reveal = false; M.result = ''; M.wins = []; M.winCards = [];
-  M.hist = []; M.log = []; M.dec = []; M.lastDec = null; M.st0 = M.seats[0].st;
+  M.hist = []; M.log = []; M.dec = []; M.lastDec = null; M.st0 = M.seats[0].st; M.pre = null; M.rab = null; M.peek = false;
   for (const s of M.seats) Object.assign(s, { hole: [M.deck.pop(), M.deck.pop()], bet: 0, inv: 0, f: false, ac: false, ro: true, rng: 1 });
   mLog(`Раздача ${M.handNo}, блайнды ${M.sb}/${M.bb}. Ты на позиции ${mPos(0)} (${POSRU[mPos(0)]}).`);
   mPost((M.btn + 1) % M.n, M.sb); mPost((M.btn + 2) % M.n, M.bb);
@@ -1713,6 +1732,7 @@ function mAct(i, t, to) {
     mLog(`${nm}: фолд`);
     const live = M.seats.map((_, j) => j).filter(j => !M.seats[j].f);
     if (live.length === 1) return mWinNoSd(live[0]);
+    if (i === 0 && AUTONX && !TEST && !mFast) { const hn = M.handNo; setTimeout(() => { if (M && M.handNo === hn) mSkip(); }, 650); }
     return mNext(i);
   }
   if (t === 'check') mLog(`${nm}: чек`);
@@ -1735,7 +1755,7 @@ function mDeal() {
   const nx = { preflop: 'flop', flop: 'turn', turn: 'river' }[M.street];
   M.deck.pop();
   for (let k = nx === 'flop' ? 3 : 1; k > 0; k--) M.board.push(M.deck.pop());
-  M.street = nx;
+  M.street = nx; M.pre = null;
 }
 function mEndStreet() {
   mCollect();
@@ -1749,11 +1769,12 @@ function mEndStreet() {
 }
 async function mRunout() {
   M.phase = 'runout'; M.reveal = true;
-  if (TEST) { while (M.street !== 'river') mDeal(); return mShowdown(); }
+  if (TEST || mFast) { while (M.street !== 'river') mDeal(); return mShowdown(); }
+  const hn = M.handNo, ok = () => M && M.handNo === hn && M.phase === 'runout';
   mSave(); render();
-  while (M.street !== 'river') { await sleep(950); mDeal(); mSave(); render(); }
-  await sleep(800);
-  mShowdown();
+  while (M.street !== 'river') { await sleep(SPD ? 450 : 950); if (!ok()) return; mDeal(); mSave(); render(); }
+  await sleep(SPD ? 400 : 800);
+  if (ok()) mShowdown();
 }
 // ближайший к баттону слева (ему достаётся лишняя фишка при делёжке)
 const mFirstLeft = ws => { for (let k = 1; k <= M.n; k++) { const j = (M.btn + k) % M.n; if (ws.includes(j)) return j; } return ws[0]; };
@@ -1817,7 +1838,7 @@ function mEq(i, n) {
   const h = M.seats[i].hole, used = new Set([...h, ...M.board]), rest = [];
   for (let c = 0; c < 52; c++) if (!used.has(c)) rest.push(c);
   const L = rest.length; let w = 0;
-  n = n || (TEST ? 120 : i === 0 ? 900 : 600);
+  n = n || (TEST ? 120 : mFast ? 220 : i === 0 ? 900 : 600);
   for (let it = 0; it < n; it++) {
     const taken = new Set(), oh = [];
     for (const j of opp) {
@@ -2014,21 +2035,37 @@ function mGrade(t, to) {
 }
 
 // ---------- Ходы соперников, сохранение ----------
-let mBusy = false;
-async function mAiTurn() {
-  if (mBusy) return;
-  mBusy = true;
+let mTm = 0, mFast = false;
+function mAiTurn() {
+  clearTimeout(mTm);
   const tok = M.handNo + M.street + M.hist.length;
-  await sleep(450 + Math.random() * 650);
-  mBusy = false;
-  if (TB < 3 || !M || M.phase !== 'bet' || M.toAct <= 0 || tok !== M.handNo + M.street + M.hist.length) return;
-  const i = M.toAct, o = choose(mBotPol(i).opts);
-  mAct(i, o.t, o.to);
+  mTm = setTimeout(() => {
+    if (TB < 3 || !M || M.phase !== 'bet' || M.toAct <= 0 || tok !== M.handNo + M.street + M.hist.length) return;
+    const i = M.toAct, o = choose(mBotPol(i).opts);
+    mAct(i, o.t, o.to);
+  }, wait(450, 650));
 }
+// доиграть раздачу без пауз (когда ты уже сбросил или стоишь олл-ин)
+function mFinish() {
+  if (!M || (M.phase !== 'bet' && M.phase !== 'runout')) return;
+  clearTimeout(mTm); mFast = true;
+  try {
+    let g = 0;
+    while (M.phase === 'bet' && M.toAct > 0 && g++ < 400) { const i = M.toAct, o = choose(mBotPol(i).opts); mAct(i, o.t, o.to); }
+    if (M.phase === 'runout') { while (M.street !== 'river') mDeal(); mShowdown(); }
+  } finally { mFast = false; }
+}
+function mSkip() { mFinish(); if (M.phase === 'between') mStartHand(); else mCommit(); }
 function mSave() { if (!DOM || !M) return; try { localStorage.setItem('poker-multi-v1', JSON.stringify(M)); } catch (e) {} }
 function mCommit() {
   mSave();
-  if (TEST) return;
+  if (TEST || mFast) return;
+  // ход заранее: чек/фолд или колл любой ставки
+  if (M.phase === 'bet' && M.toAct === 0 && M.pre) {
+    const p = M.pre, call = mCur() - M.seats[0].bet; M.pre = null;
+    render();
+    return void setTimeout(() => mAct(0, p === 'cf' ? (call > 0 ? 'fold' : 'check') : 'call'), 280);
+  }
   render();
   if (TB > 2 && M.phase === 'bet' && M.toAct > 0) mAiTurn();
 }
@@ -2053,6 +2090,7 @@ function mSounds(inHand) {
   const fresh = M.handNo !== mLastHand;
   if (fresh) { mLastHist = M.hist.length; if (inHand) { Snd.shuffle(); Snd.cards(4, .45, .1); Snd.chips(2, .95); } }
   else if (inHand) {
+    if (M.hist.length - mLastHist > 3) mLastHist = M.hist.length;
     for (let k = mLastHist; k < M.hist.length; k++) {
       const h = M.hist[k];
       if (h.t === 'fold') Snd.fold(); else if (h.t === 'check') Snd.knock(); else if (h.t === 'call') Snd.chips(3); else if (h.t === 'raise') Snd.chips(M.seats[h.p].st === 0 ? 8 : 5);
@@ -2088,9 +2126,10 @@ function renderM() {
     const [x, y] = mXY(i, 1), pos = inHand ? mPos(i) : '', win = over && M.wins.includes(i);
     const mk = c => over && M.winCards.length && M.reveal ? (M.wins[0] === i && M.winCards.includes(c) ? ' win' : '') : '';
     let cs = '';
-    if (inHand && !s.f) {
+    const pk = over && M.peek;
+    if (inHand && (!s.f || pk)) {
       if (i === 0) cs = s.hole.map(c => mCard(c, fresh ? 'new' : '', mk(c))).join('');
-      else if (M.reveal) cs = s.hole.map(c => `<span class="mc${(c & 3) === 1 || (c & 3) === 2 ? ' r' : ''}${flip ? ' fl' : ''}">${RK[c >> 2]}${SU[c & 3]}</span>`).join('');
+      else if (M.reveal || pk) cs = s.hole.map(c => `<span class="mc${(c & 3) === 1 || (c & 3) === 2 ? ' r' : ''}${flip ? ' fl' : ''}">${RK[c >> 2]}${SU[c & 3]}</span>`).join('');
       else cs = '<i class="mbk"></i><i class="mbk"></i>';
     }
     const ring = i === 0 ? 'me' : s.w >= .7 ? 'l0' : s.w >= .3 ? 'l1' : '';
@@ -2102,7 +2141,7 @@ function renderM() {
   $('mSeats').innerHTML = h;
   let bh = '';
   if (!inHand) bh = '<div class="cd bk deck" title="Колода"></div>';
-  else for (let k = 0; k < 5; k++) bh += M.board[k] !== undefined ? mCard(M.board[k], k >= mLastBoard && !fresh ? 'new' : '', over && M.reveal && M.winCards.length ? (M.winCards.includes(M.board[k]) ? ' win' : ' dim') : '') : empty;
+  else for (let k = 0; k < 5; k++) bh += M.board[k] !== undefined ? mCard(M.board[k], k >= mLastBoard && !fresh ? 'new' : '', over && M.reveal && M.winCards.length ? (M.winCards.includes(M.board[k]) ? ' win' : ' dim') : '') : over && M.rab ? ghost(M.rab[k - M.board.length]) : empty;
   $('mBoard').innerHTML = bh;
   $('mPot').innerHTML = stack(mPot()) + 'Банк ' + mPot();
   const me = M.seats[0];
@@ -2129,10 +2168,17 @@ function renderM() {
     if (cr) mSetRaiseLabel();
   } else if (M.phase === 'bet') {
     const ld = M.lastDec, m = ld ? markOf(ld) : null, who = M.seats[M.toAct];
-    ctl.innerHTML = `<div class="wait">Ходит ${who ? who.nm : '…'}…${ld ? `&nbsp;&nbsp;<span>Твой ход: ${ld.lbl.toLowerCase()} <span class="mk ${m[0]}">${m[1]}</span> ${m[2]}</span>` : ''}</div>`;
-  } else if (M.phase === 'runout') ctl.innerHTML = '<div class="wait">Олл-ин. Открываем карты…</div>';
-  else if (M.phase === 'bust') ctl.innerHTML = '<div class="row"><button class="big hot" id="bRb">Докупить 100 блайндов</button></div>' + tblSeg();
-  else ctl.innerHTML = `<div class="row"><button class="big hot${M.handNo ? '' : ' pulse'}" id="bD">${M.handNo ? 'Следующая раздача' : 'Раздать'}</button></div>${M.handNo ? '' : tblSeg() + lvlSeg()}`;
+    const out = me.f || me.st === 0;
+    const ex = out ? `<div class="row"><button class="big hot" id="${me.f ? 'bNx' : 'bFn'}">${me.f ? 'Следующая раздача' : 'Доиграть сразу'}</button>${SPD ? '' : '<button class="big" id="bSp">Быстрее</button>'}</div>`
+      : `<div class="row pre"><span class="mut">Заранее:</span><button class="big" data-pre="cf" aria-pressed="${M.pre === 'cf'}">Чек/фолд</button><button class="big" data-pre="ca" aria-pressed="${M.pre === 'ca'}">Колл любую</button></div>`;
+    ctl.innerHTML = `<div class="wait">Ходит ${who ? who.nm : '…'}…${ld ? `&nbsp;&nbsp;<span>Твой ход: ${ld.lbl.toLowerCase()} <span class="mk ${m[0]}">${m[1]}</span> ${m[2]}</span>` : ''}</div>${ex}`;
+  } else if (M.phase === 'runout') ctl.innerHTML = `<div class="wait">Олл-ин. Открываем карты…</div><div class="row"><button class="big" id="bFn">${me.f ? 'Следующая раздача' : 'Открыть сразу'}</button></div>`;
+  else {
+    const canRab = M.handNo && M.board.length < 5 && !M.rab, rb = exRow((canRab ? '<button id="bRh">Докрутить стол</button>' : '') + (M.handNo && !M.peek ? '<button id="bPk">Показать карты</button>' : ''));
+    const rt = M.rab ? rabTxt(M.seats[0].hole, M.board, M.rab) : '';
+    if (M.phase === 'bust') ctl.innerHTML = rt + `<div class="row"><button class="big hot" id="bRb">Докупить 100 блайндов</button></div>${rb}` + tblSeg();
+    else ctl.innerHTML = rt + `<div class="row"><button class="big hot${M.handNo ? '' : ' pulse'}" id="bD">${M.handNo ? 'Следующая раздача' : 'Раздать'}</button></div>${rb}${M.handNo ? '' : tblSeg() + lvlSeg()}`;
+  }
 
   // подсказка
   $('hintOn').checked = !!S.showHint;
@@ -2175,6 +2221,12 @@ function mSetRaiseLabel() {
 function mClick(b) {
   if (b.id === 'bD') mStartHand();
   else if (b.id === 'bRb') mRebuy();
+  else if (b.id === 'bNx') mSkip();
+  else if (b.id === 'bFn') { if (M.seats[0].f) mSkip(); else mFinish(), mCommit(); }
+  else if (b.id === 'bSp') { SPD = 1; prefSave(); render(); }
+  else if (b.id === 'bRh') { M.rab = rabbit(M.deck, M.board.length); mSave(); render(); }
+  else if (b.id === 'bPk') { M.peek = true; mSave(); render(); }
+  else if (b.dataset.pre) { M.pre = M.pre === b.dataset.pre ? null : b.dataset.pre; mSave(); render(); }
   else if (b.id === 'bF') mAct(0, 'fold');
   else if (b.id === 'bC') mAct(0, 'call');
   else if (b.id === 'bR') mAct(0, 'raise', +$('amt').value);
@@ -2193,7 +2245,7 @@ function start(d) {
   if (!S.acc2) S.acc2 = { h: [0, 0], b: [0, 0] };
   if (S.lvl == null) S.lvl = lvlSaved();
   loadHist();
-  TB = tblSaved();
+  TB = tblSaved(); prefLoad();
   if (DOM) { try { const m = JSON.parse(localStorage.getItem('poker-multi-v1') || 'null'); if (m && m.seats && m.seats.length === m.n) M = m; } catch (e) {} }
   if (TB > 2 && (!M || M.n !== TB)) mNew(TB, M);
   if (!DOM) return;
@@ -2205,6 +2257,8 @@ function start(d) {
     if (b.id === 'bD') startHand();
     else if (b.id === 'bN') { newGame(S); startHand(); }
     else if (b.id === 'bRv') openSheet('hand', HIST.length - 1);
+    else if (b.id === 'bRh') { S.rab = { n: S.handNo, c: rabbit(S.deck, S.board.length) }; save(); render(); }
+    else if (b.id === 'bPk') { S.peek = S.handNo; save(); render(); }
     else if (b.dataset.l != null) setLvl(b.dataset.l);
     else if (b.dataset.h != null) openSheet('hand', +b.dataset.h);
     else if (b.id === 'bF') act(0, 'fold');
@@ -2227,7 +2281,12 @@ function start(d) {
     else if (t.id === 'dS' || t.id === 'dN') { const sp = { ...SH.d.spot }; if (t.id === 'dS') sp.s = t.value; else sp.n = t.value; SH.d = drDeal(sp); renderSheet(); }
   });
   $('lvlBox').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (b) setLvl(b.dataset.l); });
-  $('tblBox').addEventListener('click', e => { const b = e.target.closest('button[data-tn]'); if (b) setTable(b.dataset.tn); });
+  $('tblBox').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tn) setTable(b.dataset.tn);
+    else if (b.dataset.spd) { SPD = +b.dataset.spd; prefSave(); render(); }
+  });
+  $('tblBox').addEventListener('change', e => { if (e.target.id === 'autoNx') { AUTONX = e.target.checked; prefSave(); } });
   $('shX').addEventListener('click', closeSheet);
   $('sheet').addEventListener('click', e => {
     if (e.target.id === 'sheet') return closeSheet();
