@@ -16,8 +16,8 @@
 <meta property="og:image" content="https://horizonventures.app/poker/og.png">
 <meta property="og:url" content="https://horizonventures.app/poker/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="/poker/fonts/fonts.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -67,7 +67,7 @@
 :root{color-scheme:dark;--bg:#1d130c;--ink:#f6efe3;--mut:#cbbfa9;--felt1:#1c7a4c;--felt2:#0b3d27;--rail:#6e3f22;--red:#e23b3b;--cream:#f3e3b5;--line:#3a2818;--panel:#2a1c12}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:17px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 a{color:var(--cream)}
 .band{padding-block:clamp(28px,5vw,72px);padding-inline:max(5vw,16px)}
 .in{max-width:1240px;margin:0 auto}
@@ -138,7 +138,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 24px}
         <g transform="translate(268 56) rotate(-6)"><rect width="50" height="70" rx="7" fill="#9d2a2a" stroke="#fff" stroke-width="3"/></g>
         <g transform="translate(318 52) rotate(6)"><rect width="50" height="70" rx="7" fill="#9d2a2a" stroke="#fff" stroke-width="3"/></g>
         <!-- борд -->
-        <g font-family="Rubik,Segoe UI,sans-serif" font-weight="800" text-anchor="middle">
+        <g font-family="Inter,Segoe UI,sans-serif" font-weight="800" text-anchor="middle">
           <g transform="translate(150 166)"><use href="#cd"/><text x="31" y="40" font-size="28" fill="#16110c">A</text><text x="31" y="74" font-size="30" fill="#16110c">♠</text></g>
           <g transform="translate(220 166)"><use href="#cd"/><text x="31" y="40" font-size="28" fill="#c62828">K</text><text x="31" y="74" font-size="30" fill="#c62828">♥</text></g>
           <g transform="translate(290 166)"><use href="#cd"/><text x="31" y="40" font-size="28" fill="#16110c">7</text><text x="31" y="74" font-size="30" fill="#16110c">♣</text></g>
@@ -151,7 +151,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 24px}
         <!-- фишки и банк -->
         <g><circle cx="508" cy="270" r="18" fill="#e23b3b" stroke="#fff" stroke-width="5" stroke-dasharray="6 5"/><circle cx="508" cy="262" r="18" fill="#e23b3b" stroke="#fff" stroke-width="5" stroke-dasharray="6 5"/><circle cx="508" cy="254" r="18" fill="#2b4a6b" stroke="#fff" stroke-width="5" stroke-dasharray="6 5"/></g>
         <rect x="262" y="134" width="116" height="24" rx="12" fill="#0009"/>
-        <text x="320" y="151" text-anchor="middle" font-family="Rubik,Segoe UI,sans-serif" font-size="15" font-weight="600" fill="#f3e3b5">Банк 340</text>
+        <text x="320" y="151" text-anchor="middle" font-family="Inter,Segoe UI,sans-serif" font-size="15" font-weight="600" fill="#f3e3b5">Банк 340</text>
       </svg>
     </div>
   </div>
