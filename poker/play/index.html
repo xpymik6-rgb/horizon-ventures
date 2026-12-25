@@ -404,6 +404,9 @@ const CATN = ['старшая карта','пара','две пары','трой
 function handName(v) {
   const cat = Math.floor(v / P5), k = Math.floor(v / P4) % 13;
   if (cat === 8 && k === 12) return 'роял-флеш';
+  const k2 = Math.floor(v / 13 ** 3) % 13; // вторая карта: младшая пара или «на чём» фулл-хаус
+  if (cat === 2) return 'две пары (' + RK[k] + ' и ' + RK[k2] + ')';
+  if (cat === 6) return 'фулл-хаус (' + RK[k] + ' на ' + RK[k2] + ')';
   return CATN[cat] + ' (' + RK[k] + ')';
 }
 
@@ -448,9 +451,11 @@ let S, GEN = 0;
 // скорость соперников (0 — обычно, 1 — быстро) и «после фолда сразу следующая раздача»
 // AUTOPK — после раздачи сразу открывать карты соперников, AUTORAB — сразу докручивать стол до ривера
 let SPD = 0, AUTONX = false, AUTOPK = false, AUTORAB = false;
-function prefLoad() { if (!DOM) return; try { SPD = localStorage.getItem('poker-speed') === '1' ? 1 : 0; AUTONX = localStorage.getItem('poker-autonext') === '1'; AUTOPK = localStorage.getItem('poker-autopk') === '1'; AUTORAB = localStorage.getItem('poker-autorab') === '1'; } catch (e) {} }
+function prefLoad() { if (!DOM) return; try { SPD = clamp(+localStorage.getItem('poker-speed') || 0, 0, 2); AUTONX = localStorage.getItem('poker-autonext') === '1'; AUTOPK = localStorage.getItem('poker-autopk') === '1'; AUTORAB = localStorage.getItem('poker-autorab') === '1'; } catch (e) {} }
 function prefSave() { if (!DOM) return; try { localStorage.setItem('poker-speed', String(SPD)); localStorage.setItem('poker-autonext', AUTONX ? '1' : '0'); localStorage.setItem('poker-autopk', AUTOPK ? '1' : '0'); localStorage.setItem('poker-autorab', AUTORAB ? '1' : '0'); } catch (e) {} }
-const wait = (a, b) => SPD ? 110 + Math.random() * 120 : a + Math.random() * b;
+// скорость: 0 — обычно, 1 — быстро (вдвое быстрее), 2 — очень быстро
+const wait = (a, b) => SPD === 2 ? 110 + Math.random() * 120 : SPD === 1 ? (a + Math.random() * b) * 0.5 : a + Math.random() * b;
+const spdMs = (n, f) => SPD === 2 ? f : SPD === 1 ? Math.round((n + f) / 2) : n;
 // докрутка: какие карты пришли бы до ривера, на результат не влияет
 function rabbit(deck, n) { const d = deck.slice(), out = []; let len = n; while (len < 5) { d.pop(); const k = len === 0 ? 3 : 1; for (let j = 0; j < k; j++) out.push(d.pop()); len += k; } return out; }
 function lvlSaved() { if (!DOM) return 2; try { const v = localStorage.getItem('poker-lvl'); return v == null ? 2 : clamp(+v, 0, 2); } catch (e) { return 2; } }
@@ -935,8 +940,8 @@ async function runout() {
   if (TEST) { while (S.street !== 'river') dealNext(); return showdown(); }
   const g = GEN;
   save(); render();
-  while (S.street !== 'river') { await sleep(SPD ? 450 : 950); if (g !== GEN) return; dealNext(); save(); render(); }
-  await sleep(SPD ? 400 : 800);
+  while (S.street !== 'river') { await sleep(spdMs(950, 450)); if (g !== GEN) return; dealNext(); save(); render(); }
+  await sleep(spdMs(800, 400));
   if (g !== GEN) return;
   showdown();
 }
@@ -1568,7 +1573,7 @@ function render() {
   if (!DOM) return;
   document.querySelector('.tbl').hidden = TB > 2; $('mt').hidden = TB < 3;
   $('tblBox').innerHTML = tblSeg() + `<p class="mut" style="margin:8px 0 0">${TB === 3 ? `Spin & Go: трое по ${SPN0} фишек (25 блайндов), блайнды растут каждые ${SPH} раздач, играем до одного победителя. Здесь решают олл-ины и короткий стек.` : TB > 10 ? `Турнир на ${TB - 10}: у всех по ${TRN0} фишек (75 блайндов), блайнды растут каждые ${TRH} раздач, выбывшие не возвращаются, играем до одного победителя. Призовые места: ${TB === 19 ? 'первые три' : 'первые два'}.` : TB > 2 ? 'Кеш-стол на ' + TB + ': стеки по 100 блайндов, позиции подписаны у мест. Таблицы солвера, утечки и тренажёр пока для игры один на один.' : 'Один на один: до флопа соперник играет по точным таблицам солвера.'}</p>`
-    + `<p class="mut" style="margin:12px 0 6px">Скорость соперников</p><div class="seg" role="group" aria-label="Скорость соперников"><button data-spd="0" aria-pressed="${!SPD}">Обычно</button><button data-spd="1" aria-pressed="${!!SPD}">Быстро</button></div>`
+    + `<p class="mut" style="margin:12px 0 6px">Скорость соперников</p><div class="seg" role="group" aria-label="Скорость соперников"><button data-spd="0" aria-pressed="${SPD === 0}">Обычно</button><button data-spd="1" aria-pressed="${SPD === 1}">Быстро</button><button data-spd="2" aria-pressed="${SPD === 2}">Очень быстро</button></div>`
     ;
   $('autoNx').checked = AUTONX; $('autoPk').checked = AUTOPK; $('autoRab').checked = AUTORAB;
   if (TB > 2) { const sb = $('snd'); if (sb) sb.setAttribute('aria-pressed', Snd.on ? 'true' : 'false'); musUi(); return renderM(); }
@@ -2414,8 +2419,8 @@ async function mRunout() {
   if (TEST || mFast) { while (M.street !== 'river') mDeal(); return mShowdown(); }
   const hn = M.handNo, ok = () => M && M.handNo === hn && M.phase === 'runout';
   mSave(); render();
-  while (M.street !== 'river') { await sleep(SPD ? 450 : 950); if (!ok()) return; mDeal(); mSave(); render(); }
-  await sleep(SPD ? 400 : 800);
+  while (M.street !== 'river') { await sleep(spdMs(950, 450)); if (!ok()) return; mDeal(); mSave(); render(); }
+  await sleep(spdMs(800, 400));
   if (ok()) mShowdown();
 }
 // ближайший к баттону слева (ему достаётся лишняя фишка при делёжке)
@@ -2826,7 +2831,7 @@ function renderM() {
   } else if (M.phase === 'bet') {
     const ld = M.lastDec, m = ld ? markOf(ld) : null, who = M.seats[M.toAct];
     const out = me.f || me.st === 0;
-    const ex = out ? `<div class="row"><button class="big hot" id="${me.f ? 'bNx' : 'bFn'}">${me.f ? 'Следующая раздача' : 'Доиграть сразу'}</button>${SPD ? '' : '<button class="big" id="bSp">Быстрее</button>'}</div>`
+    const ex = out ? `<div class="row"><button class="big hot" id="${me.f ? 'bNx' : 'bFn'}">${me.f ? 'Следующая раздача' : 'Доиграть сразу'}</button>${SPD === 2 ? '' : '<button class="big" id="bSp">Быстрее</button>'}</div>`
       : `<div class="row pre"><span class="mut">Заранее:</span><button class="big" data-pre="cf" aria-pressed="${M.pre === 'cf'}">Чек/фолд</button><button class="big" data-pre="ca" aria-pressed="${M.pre === 'ca'}">Колл любую</button></div>`;
     ctl.innerHTML = `<div class="wait">Ходит ${who ? who.nm : '…'}…${ld ? `&nbsp;&nbsp;<span>Твой ход: ${ld.lbl.toLowerCase()} <span class="mk ${m[0]}">${m[1]}</span> ${m[2]}</span>` : ''}</div>${ex}`;
   } else if (M.phase === 'runout') ctl.innerHTML = `<div class="wait">Олл-ин. Открываем карты…</div><div class="row"><button class="big" id="bFn">${me.f ? 'Следующая раздача' : 'Открыть сразу'}</button></div>`;
@@ -2880,7 +2885,7 @@ function mClick(b) {
   else if (b.id === 'bRb') mRebuy();
   else if (b.id === 'bNx') mSkip();
   else if (b.id === 'bFn') { if (M.seats[0].f) mSkip(); else mFinish(), mCommit(); }
-  else if (b.id === 'bSp') { SPD = 1; prefSave(); render(); }
+  else if (b.id === 'bSp') { SPD = Math.min(2, SPD + 1); prefSave(); render(); }
   else if (b.id === 'bRh') { M.rab = rabbit(M.deck, M.board.length); mSave(); render(); }
   else if (b.id === 'bPk') { M.peek = true; mSave(); render(); }
   else if (b.dataset.pre) { M.pre = M.pre === b.dataset.pre ? null : b.dataset.pre; mSave(); render(); }
