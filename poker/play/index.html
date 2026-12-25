@@ -213,6 +213,7 @@ h1{font-size:20px}
 .mb .chip{width:16px;height:16px}
 @media(max-width:600px){.mt{aspect-ratio:10/13;border-width:10px;border-radius:46%/36%}.mt::before{inset:8px}.mmid{width:78%;top:47%}.mmid .cd{--w:clamp(30px,10vw,46px)}.ms .nm{font-size:12px}.ms .ava{width:26px;height:26px;font-size:14px}.mwho{gap:4px;padding:1px 7px 1px 1px}.mmid .res{font-size:15px}}
 @media(prefers-reduced-motion:no-preference){.ms .mc.fl{animation:fl .45s ease-out backwards}}
+.why{border-left:3px solid var(--gold);background:rgba(201,164,92,.07);border-radius:6px;padding:8px 12px;margin:10px 0;font-size:15px;line-height:1.45}.why p{margin:4px 0}.why b{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -1794,6 +1795,70 @@ function drDeal(spot) {
   const hi = i === j ? 12 - i : i < j ? 12 - i : 12 - j, lo = i === j ? hi : i < j ? 12 - j : 12 - i; if (i < j) s2 = s1;
   return { spot, s, n, c, cards: [hi * 4 + s1, lo * 4 + s2], a: null };
 }
+// ---------- «Почему»: объяснение решения солвера словами ----------
+// сколько должна выигрывать рука, чтобы колл окупился: [доплата, банк после колла]
+const GCALL = { R: () => [1.5, 5], LI: () => [2.5, 7], R3: () => [5, 15], A: d => [d - 1, 2 * d], LA: d => [d - 1, 2 * d], RA: d => [d - 2.5, 2 * d], LIA: d => [d - 3.5, 2 * d], R3A: d => [d - 7.5, 2 * d] };
+// чем идёт олл-ин соперник: его путь по таблицам [узел, действие]
+const GOPP = { A: [['O', 'A']], LA: [['L', 'A']], RA: [['R', 'A']], LIA: [['O', 'L'], ['LI', 'A']], R3A: [['O', 'R'], ['R3', 'A']] };
+function gOppW(k, d, n, c) { let w = 1; for (const [m, a] of GOPP[n]) { const i = gActs(k, m).indexOf(a); w *= i < 0 ? 0 : gRow(k, d, m, c)[i]; } return w; }
+// конкретные две карты из клетки 13×13, без карт, которые уже заняты
+function gCombo(c, used) {
+  const i = Math.floor(c / 13), j = c % 13, hi = i === j ? 12 - i : i < j ? 12 - i : 12 - j, lo = i === j ? hi : i < j ? 12 - j : 12 - i;
+  for (let t = 0; t < 20; t++) {
+    const s1 = Math.floor(Math.random() * 4); let s2 = i < j ? s1 : (s1 + 1 + Math.floor(Math.random() * 3)) % 4;
+    const a = hi * 4 + s1, b = lo * 4 + s2; if (!used.has(a) && !used.has(b)) return [a, b];
+  }
+  return null;
+}
+// доля выигрыша руки против диапазона олл-ина соперника (метод Монте-Карло, ничья пополам)
+function gEqVs(k, d, n, cards, N = 3000) {
+  const ws = [], cs = []; let tot = 0;
+  for (let c = 0; c < 169; c++) { const w = gOppW(k, d, n, c) * cellN(c); if (w > 0) { ws.push(w); cs.push(c); tot += w; } }
+  if (!tot) return null;
+  const used0 = new Set(cards); let win = 0, m = 0;
+  for (let t = 0; t < N; t++) {
+    let r = Math.random() * tot, i = 0; while (i < ws.length - 1 && (r -= ws[i]) > 0) i++;
+    const o = gCombo(cs[i], used0); if (!o) continue;
+    const used = new Set([...cards, ...o]), b = [];
+    while (b.length < 5) { const x = Math.floor(Math.random() * 52); if (!used.has(x)) { used.add(x); b.push(x); } }
+    const v1 = ev([...cards, ...b]), v2 = ev([...o, ...b]); win += v1 > v2 ? 1 : v1 === v2 ? .5 : 0; m++;
+  }
+  return m ? win / m : null;
+}
+function drWhy(q) {
+  const [k, d] = gParse(q.s), n = q.n, acts = gActs(k, n), f = gRow(k, d, n, q.c), sm = gSum(k, d, n);
+  const fi = acts.indexOf('F'), xi = acts.indexOf('X');
+  // «играть» = не фолд; после лимпа (где фолда нет) = повысить
+  const N = Math.round((fi >= 0 ? 1 - sm.t[fi] : 1 - sm.t[xi]) * 100), fc = fi >= 0 ? 1 - f[fi] : 1 - f[xi];
+  const st = Math.max(1, Math.round(pct(q.cards) * 100)), nm = cellName(q.c), out = [];
+  if (n === 'O') out.push(k === 'p' ? `При стеке ${d}bb рейз съел бы большую часть стека, поэтому здесь играют олл-ин или фолд. С баттона солвер идёт олл-ин примерно с <b>${N}%</b> рук: соперник часто сбрасывает, и блайнды твои без борьбы.` : `С баттона при стеке ${d}bb солвер входит в игру примерно с <b>${N}%</b> рук. Баттон после флопа ходит последним и видит ход соперника, поэтому отсюда играют много рук.`);
+  else if (n === 'L') out.push(`После лимпа баттона солвер повышает примерно с <b>${N}%</b> рук, с остальными бесплатно смотрит флоп чеком.`);
+  else out.push(`Здесь солвер продолжает игру примерно с <b>${N}%</b> рук, остальные сбрасывает.`);
+  const i = Math.floor(q.c / 13), j = q.c % 13, pair = i === j, suited = i < j, gap = Math.abs(i - j), ace = i === 0 || j === 0;
+  let t = `Твоя рука ${nm} по силе в верхних <b>${st}%</b> стартовых. `;
+  const plays = fc >= .5, inside = st <= N + 3;
+  if (plays && inside) t += n === 'L' ? 'Она в этой части, поэтому её повышают: сильная рука выигрывает больше в большом банке.' : 'Она внутри этой части, поэтому её играют.';
+  else if (!plays && !inside) t += n === 'L' ? 'Она слабее тех, с которыми повышают, поэтому чек: флоп бесплатно, а большой банк этой руке не нужен.' : 'Она слабее границы, поэтому её сбрасывают: дальше она чаще проигрывает, чем выигрывает.';
+  else if (GOPP[n]) t += 'Здесь решает не общая сила руки, а расчёт против тех рук, с которыми соперник идёт олл-ин, он ниже.';
+  else if (plays) {
+    const why = []; if (suited) why.push('одномастная, часто собирает флеш'); if (!pair && gap === 1) why.push('связанные карты собирают стрит'); if (pair) why.push('пара может собрать сет'); if (ace) why.push('туз в руке забирает у соперника часть сильных рук');
+    t += why.length ? `По голой силе она за границей, но солвер её играет: ${why.join(', ')}. Такие руки после флопа сильнее, чем кажутся по цифрам.` : 'По голой силе она на границе, и солвер её играет: здесь оба решения почти равны по выгоде.';
+  } else if (GOPP[n]) t += 'Здесь решает не общая сила руки, а расчёт против тех рук, с которыми соперник идёт олл-ин, он ниже.';
+  else t += !suited && !pair && gap > 2 ? 'По голой силе она вроде бы проходит, но солвер её чаще сбрасывает: разномастные несвязанные карты редко собирают сильную руку и часто упираются в карты получше.' : 'По голой силе она проходит, но солвер её чаще сбрасывает: на границе решения почти равны по выгоде.';
+  out.push(t);
+  if (GCALL[n] && fi >= 0) {
+    const [c, pot] = GCALL[n](d), need = Math.round(c / pot * 100);
+    let u = `Шансы банка: доплатить ${f1(c)}bb, чтобы разыграть ${f1(pot)}bb. Колл окупается, если рука выигрывает хотя бы <b>${need}%</b>.`;
+    if (GOPP[n]) {
+      if (q.eq == null) q.eq = gEqVs(k, d, n, q.cards);
+      if (q.eq != null) { const e = Math.round(q.eq * 100); u += ` Против рук, с которыми соперник идёт олл-ин, твоя выигрывает примерно <b>${e}%</b>: ${e >= need + 2 ? 'больше нужного, колл в плюсе' : e <= need - 2 ? 'меньше нужного, колл в минусе' : 'почти ровно столько, сколько нужно, поэтому решение на грани'}.`; }
+    } else if (n === 'R' || n === 'LI') u += ' Здесь банк маленький, а у тебя позиция или блайнд уже в банке, поэтому защищаются довольно широко: часть банка рука заберёт после флопа.';
+    out.push(u);
+  }
+  const srt = f.slice().sort((a, b) => b - a);
+  if (srt[1] >= .2) out.push('Солвер смешивает: на границе диапазона ходы почти равны по выгоде, а смесь не даёт сопернику подстроиться.');
+  return `<div class="why"><b>Почему.</b> ${out.map(x => `<p>${x}</p>`).join('')}</div>`;
+}
 function drillView() {
   if (!DR) loadDr();
   const seg = `<div class="seg" role="group" aria-label="Улица тренажёра" style="margin-bottom:8px"><button data-dm="pre" aria-pressed="${SH.dm !== 'pf'}">До флопа</button><button data-dm="pf" aria-pressed="${SH.dm === 'pf'}">После флопа</button></div>`;
@@ -1817,6 +1882,7 @@ function drillPre() {
     const v = f[q.a], m = v >= .35 || v >= mxf * .8 ? ['g', '✓', 'верно'] : v >= .12 ? ['m', '~', 'допустимо, но солвер чаще играет иначе'] : ['b', '✗', 'неточность'];
     const best = acts.split('').map((a, j) => [a, f[j]]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]);
     h += `<p class="lead"><span class="mk ${m[0]}">${m[1]}</span> ${m[2]}. Солвер с ${cellName(q.c)}: ${best.map(([a, x]) => `${GACT[a][0].toLowerCase()} ${Math.round(x * 100)}%`).join(', ')}.</p>`;
+    h += drWhy(q);
     h += `<p class="mut">Обведённая клетка: твоя рука.</p>` + gridHtml(k, d, q.n, -1, q.c);
     h += `<div class="nav"><button data-g="${q.s}:${q.n}:${q.c}">Открыть в таблице</button><button class="hot" data-dn="1">Следующая рука →</button></div>`;
   }
@@ -1920,6 +1986,37 @@ function pfMade(h, board) {
   return txt;
 }
 const cdH = c => `<div class="cd ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : ''}"><span class="k">${RK[c >> 2]}<small>${SU[c & 3]}</small></span><i>${SU[c & 3]}</i></div>`;
+// объяснение после флопа: тип руки и ход солвера
+function pfWhy(q, f, acts, sp) {
+  const h = q.cards, b = q.board, v = ev([...h, ...b]), cat = Math.floor(v / P5), made = pfMade(h, b), out = [];
+  const tp = /^топ-пара/.test(made), kick = tp ? '23456789TJQKA'.indexOf((made.match(/кикер (\S+)/) || [])[1] === '10' ? 'T' : (made.match(/кикер (\S+)/) || [])[1]) : -1;
+  const bp = new Set(b.map(c => c >> 2)).size < b.length; // на столе есть пара: «две пары» тогда наполовину общие
+  const strong = (cat >= 2 && !(cat === 2 && bp) && !/^пара на столе/.test(made)) || /^оверпара/.test(made) || (tp && kick >= 8);
+  const medium = !strong && (tp || cat === 2 || /^вторая пара|^карманная пара/.test(made));
+  const draw = /дро|гатшот/.test(made), bigDraw = /флеш-дро|двустороннее/.test(made);
+  let outs = 0;
+  if (b.length < 5 && cat < 4) { const used = new Set([...h, ...b]); for (let c = 0; c < 52; c++) if (!used.has(c) && Math.floor(ev([...h, ...b, c]) / P5) >= 4) outs++; }
+  const best = acts.map((a, j) => [a, f[j]]).sort((x, y) => y[1] - x[1])[0][0];
+  const agg = /^B|^R$/.test(best), river = b.length === 5;
+  const outsTxt = outs ? ` Аутов, которые дают стрит или флеш: <b>${outs}</b>. По правилу 2 и 4 это примерно ${outs * 2}% собрать на следующей карте${b.length === 3 ? ` и около ${Math.min(outs * 4, 60)}% к риверу, если увидишь обе карты` : ''}.` : '';
+  if (agg) {
+    if (strong) out.push(`Сильная рука, поэтому ставка за деньги: худшие руки (пары слабее, дро) ещё платят, и банк растёт, пока ты впереди.${best === 'R' ? ' Рейз против ставки делает банк больше сразу.' : ''}`);
+    else if (draw && !river) out.push(`Это полублеф: ставка выигрывает двумя путями. Соперник может сбросить сразу, а если заплатит, у тебя остаются ауты.${outsTxt}`);
+    else if (medium) out.push('Средняя рука, но солвер ставит: на этом столе её ещё оплачивают руки хуже, и ставка не даёт сопернику бесплатно открыть следующую карту.');
+    else out.push(river ? 'Это блеф. На ривере рука сама уже не выигрывает на вскрытии, поэтому её выгодно превратить в ставку: соперник сбросит часть рук сильнее твоей. Блефуют именно такими руками, а не средними: средняя и так иногда выигрывает.' : 'Это блеф: рука почти не выигрывает на вскрытии, а ставка заставляет сбросить руки получше. Солвер блефует частью таких рук, чтобы его ставки нельзя было читать как «всегда сильно».');
+  } else if (best === 'X') {
+    if (strong) out.push('Рука сильная, но солвер здесь часто чекает: так среди его чеков тоже есть сильные руки, и на чек нельзя давить без риска. Соперник иногда поставит сам, и ты заберёшь больше.');
+    else if (medium) out.push('Средняя рука: на ставку заплатят в основном руки сильнее, а слабее сбросят. Чек даёт дёшево дойти до вскрытия, где она часто выигрывает.');
+    else if (draw && !river) out.push(`Дро, но солвер чаще чекает: бесплатная карта тоже полезна, а для полублефа у него хватает рук с большим числом аутов.${outsTxt}`);
+    else out.push('Слабая рука без продолжения. Блефовать выгоднее руками с аутами, а эту проще отдать чеком: проигрываешь меньше всего.');
+  } else if (best === 'C') {
+    if (strong) out.push('Рука сильная, и солвер просто уравнивает: рейз выбил бы руки хуже, а колл оставляет в игре блефы и слабые руки соперника.');
+    else if (draw && !river) out.push(`Колл ради аутов: банк даёт достаточно, чтобы доплатить и посмотреть следующую карту.${outsTxt}`);
+    else if (!medium) out.push(`Рука слабая, но солвер платит: соперник ставит здесь и с блефами, а шансы банка требуют выигрывать всего ${Math.round(sp.bet / (sp.pot + 2 * sp.bet) * 100)}%. Такой колл называют «поймать блеф».`);
+    else out.push('Рука достаточно сильная для колла по шансам банка: против ставки соперника она выигрывает достаточно часто, а рейзом ты выбил бы руки хуже и оставил только лучшие.');
+  } else if (best === 'F') out.push(`Против ставки этой руке не хватает шансов: она выигрывает реже, чем требуют шансы банка${draw && !river ? ', а аутов мало' : ''}. Сбросить здесь не слабость, а экономия.${outsTxt}`);
+  return out.length ? `<div class="why"><b>Почему.</b> ${out.map(x => `<p>${x}</p>`).join('')}</div>` : '';
+}
 function pfView() {
   if (!PF) { pfLoad(); return `<p class="lead">${PFload === 'err' ? 'Не получилось загрузить решения после флопа. Проверь интернет и открой вкладку ещё раз.' : 'Загружаю решения солвера после флопа…'}</p>`; }
   const q = SH.p || (SH.p = pfDeal({ st: '*', me: '*', f: '*' }));
@@ -1942,6 +2039,7 @@ function pfView() {
     const v = f[q.a], m = v >= .35 || v >= mxf * .8 ? ['g', '✓', 'верно'] : v >= .12 ? ['m', '~', 'допустимо, но солвер чаще играет иначе'] : ['b', '✗', 'неточность'];
     const best = acts.map((a, j) => [a, f[j]]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]);
     h += `<p class="lead"><span class="mk ${m[0]}">${m[1]}</span> ${m[2]}. Солвер с этой рукой: ${best.map(([a, x]) => `${pfAct(a, sp).toLowerCase()} ${Math.round(x * 100)}%`).join(', ')}.</p>`;
+    h += pfWhy(q, f, acts, sp);
     if (sp.bet) h += `<p class="mut">Шансы банка: колл ${f1(sp.bet)}bb в банк ${f1(sp.pot + 2 * sp.bet)}bb окупается, если рука выигрывает хотя бы в ${Math.round(sp.bet / (sp.pot + 2 * sp.bet) * 100)}% случаев.</p>`;
     if (best.length > 1 && best[1][1] >= .2) h += `<p class="mut">Солвер смешивает действия: с такой рукой оба хода почти равны по выгоде, а смесь не даёт сопернику подстроиться.</p>`;
     h += `<div class="nav"><button class="hot" data-pn="1">Следующая рука →</button></div>`;
@@ -2746,7 +2844,7 @@ if (DOM) {
 } else {
   // режим проверки в node: солвер против солвера
   start({});
-  globalThis.__poker = { mNew, mStartHand, mAct, mPol, mBotPol, mEq, mPos, setTable, get M() { return M; }, set M(v) { M = v; }, get HIST() { return HIST; }, gridView, drillView, drDeal, drAnswer, pfDeal, pfView, pfAnswer, pfMade, pfFreq, PFS, progView, learnView, lessonView, lessonAnswer, LES, pgDrill, pgToday, pgHand, pgFlags, pgStats, pgStreak, get PG() { return PG; }, setPF: v => { PF = { v: 1, fl: v.fl.map(({ b, t, r }) => ({ b, t, r })) }; v.fl.forEach(f => { PFF[f.b] = f; }); }, importData, setSHk: (k, v) => { SH[k] = v; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, Music, exploitAdj, resetProf, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
+  globalThis.__poker = { mNew, mStartHand, mAct, mPol, mBotPol, mEq, mPos, setTable, get M() { return M; }, set M(v) { M = v; }, get HIST() { return HIST; }, gridView, drillView, drDeal, drAnswer, pfDeal, pfView, pfAnswer, pfMade, pfFreq, PFS, progView, learnView, lessonView, drWhy, pfWhy, gEqVs, lessonAnswer, LES, pgDrill, pgToday, pgHand, pgFlags, pgStats, pgStreak, get PG() { return PG; }, setPF: v => { PF = { v: 1, fl: v.fl.map(({ b, t, r }) => ({ b, t, r })) }; v.fl.forEach(f => { PFF[f.b] = f; }); }, importData, setSHk: (k, v) => { SH[k] = v; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, Music, exploitAdj, resetProf, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
 }
 }
 </script>
