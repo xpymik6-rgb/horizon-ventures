@@ -268,7 +268,7 @@ h1{font-size:20px}
   <div class="box">
     <h2>Счёт</h2>
     <div class="stats" id="stats"></div>
-    <div class="row" style="margin-top:10px"><button id="bReset">Начать партию заново</button></div>
+    <div class="row" style="margin-top:10px"><button id="bReset">Начать партию заново</button><button id="bWipe">Обнулить статистику</button></div>
     <p class="mut lnkm"><a href="/poker/">О приложении и установке</a></p>
   </div>
   <div class="box">
@@ -426,6 +426,17 @@ const PROF0 = () => ({ ft: [0, 0], rr: [0, 0], bt: [0, 0], pf: [0, 0], op: [0, 0
 function loadProf() { PROF = PROF0(); if (!DOM) return; try { const v = JSON.parse(localStorage.getItem('poker-prof-v1') || 'null'); if (v && v.ft) PROF = Object.assign(PROF0(), v); } catch (e) {} }
 function saveProf() { if (!DOM || !PROF) return; try { localStorage.setItem('poker-prof-v1', JSON.stringify(PROF)); } catch (e) {} }
 function resetProf() { PROF = PROF0(); saveProf(); }
+// Полный сброс статистики в ноль: счёт, партии, точность, история раздач, досье, тренажёр, прогресс и уроки.
+// Настройки (уровень, звук, стол, подсказки) и номер устройства остаются.
+function resetStats() {
+  newGame({ lvl: S?.lvl, showHint: S?.showHint });
+  HIST = []; saveHist();
+  PROF = PROF0(); saveProf();
+  DR = DR0(); saveDr();
+  PG = PG0(); savePg();
+  if (M) { M.stats = {}; mSave(); }
+  save();
+}
 // частота с поправкой на малое число случаев (тянется к обычной, пока данных мало)
 const rate = (x, pr) => (x[0] + pr * 8) / (x[1] + 8);
 function profNote(t, call, n) {
@@ -2842,6 +2853,7 @@ function start(d) {
   ctl.addEventListener('input', e => { if (e.target.id === 'amt') (TB > 2 ? mSetRaiseLabel : setRaiseLabel)(); });
   $('stats').addEventListener('click', e => { if (e.target.closest('[data-pg]')) { openSheet('prog'); SH.pmDef = TB === 2 ? 'hu' : M && M.spin ? 'spin' : 't' + TB; renderSheet(); } });
   $('bReset').addEventListener('click', () => { newGame(S); save(); render(); });
+  $('bWipe').addEventListener('click', () => { if (confirm('Обнулить всю статистику? Сотрутся счёт, партии, точность ходов, история раздач, прогресс, уроки, тренажёр и то, что солвер заметил в твоей игре. Вернуть будет нельзя.')) { resetStats(); render(); } });
   $('hintOn').addEventListener('change', e => { S.showHint = e.target.checked; save(); render(); });
   $('hint').addEventListener('click', e => { if (e.target.id === 'bH') { S.showHint = true; save(); render(); } });
   render();
@@ -2855,7 +2867,7 @@ if (DOM) {
 } else {
   // режим проверки в node: солвер против солвера
   start({});
-  globalThis.__poker = { mNew, mStartHand, mAct, mPol, mBotPol, mEq, mPos, setTable, get M() { return M; }, set M(v) { M = v; }, get HIST() { return HIST; }, gridView, drillView, drDeal, drAnswer, pfDeal, pfView, pfAnswer, pfMade, pfFreq, PFS, progView, learnView, lessonView, drWhy, pfWhy, gEqVs, lessonAnswer, LES, pgDrill, pgToday, pgHand, pgFlags, pgStats, pgStreak, get PG() { return PG; }, setPF: v => { PF = { v: 1, fl: v.fl.map(({ b, t, r }) => ({ b, t, r })) }; v.fl.forEach(f => { PFF[f.b] = f; }); }, importData, setSHk: (k, v) => { SH[k] = v; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, Music, exploitAdj, resetProf, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
+  globalThis.__poker = { mNew, mStartHand, mAct, mPol, mBotPol, mEq, mPos, setTable, get M() { return M; }, set M(v) { M = v; }, get HIST() { return HIST; }, gridView, drillView, drDeal, drAnswer, pfDeal, pfView, pfAnswer, pfMade, pfFreq, PFS, progView, learnView, lessonView, drWhy, pfWhy, gEqVs, lessonAnswer, LES, pgDrill, pgToday, pgHand, pgFlags, pgStats, pgStreak, get PG() { return PG; }, setPF: v => { PF = { v: 1, fl: v.fl.map(({ b, t, r }) => ({ b, t, r })) }; v.fl.forEach(f => { PFF[f.b] = f; }); }, importData, setSHk: (k, v) => { SH[k] = v; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, Music, exploitAdj, resetProf, resetStats, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
 }
 }
 </script>
