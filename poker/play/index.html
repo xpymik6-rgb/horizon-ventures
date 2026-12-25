@@ -18,7 +18,7 @@
 <meta property="og:description" content="Холдем один на один против солвера. Бесплатно, без денег.">
 <meta property="og:image" content="https://horizonventures.app/poker/og.png">
 <meta property="og:url" content="https://horizonventures.app/poker/play/">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://aiadmin.app; font-src 'self'; connect-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="/poker/fonts/fonts.css">
 <style>
 :root{color-scheme:dark;font-variant-numeric:lining-nums tabular-nums;--bg:#0b0a08;--ink:#efe6d2;--mut:#a39a88;--felt1:#16533f;--felt2:#061c16;--rail:#1c140e;--red:#c9a45c;--cream:#e8cf94;--gold:#c9a45c;--line:#2b251c;--panel:#14110d;--serif:'Cormorant Garamond',Georgia,serif}
@@ -548,7 +548,17 @@ function pgHand(mode, hist, board, sd, won, nb) {
   const d = pgToday(); d[0]++;
   PG.h.push([pgDay(), mode, pgFlags(hist, board, sd, won), Math.round(nb * 10) / 10]);
   if (PG.h.length > 5000) PG.h.splice(0, PG.h.length - 5000);
-  pgTrim(); savePg();
+  pgTrim(); savePg(); trk('hand', mode);
+}
+// ---------- Счётчик: без имени, IP и cookies, только случайный номер устройства и событие ----------
+function trkUid() { try { let u = localStorage.getItem('poker-uid'); if (!u) { u = Math.random().toString(36).slice(2, 10); localStorage.setItem('poker-uid', u); } return u; } catch (e) { return 'x'; } }
+function trk(e, x) {
+  if (!DOM || typeof Image === 'undefined') return;
+  try {
+    if (/[?&]notrack/.test(location.search)) localStorage.setItem('poker-notrack', '1');
+    if (localStorage.getItem('poker-notrack') === '1') return;
+    new Image().src = 'https://aiadmin.app/px/poker.gif?u=' + trkUid() + '&e=' + e + (x != null ? '&x=' + encodeURIComponent(x) : '') + '&r=' + Date.now();
+  } catch (e2) {}
 }
 function pgDrill(ok) { const d = pgToday(); d[1]++; if (ok) d[2]++; pgTrim(); savePg(); }
 function pgTrim() { const ks = Object.keys(PG.days).sort(); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete PG.days[k]); }
@@ -734,7 +744,7 @@ function lessonView() {
 }
 function lessonAnswer(k, j) {
   const l = LES[SH.li]; if (!l || !SH.la || SH.la[k] != null) return;
-  SH.la[k] = j; const ok = j === l.q[k][2]; pgDrill(ok);
+  SH.la[k] = j; const ok = j === l.q[k][2]; pgDrill(ok); trk('les', (SH.li + 1) + '.' + (k + 1) + (ok ? '+' : '-'));
   if (l.q.every((_, x) => SH.la[x] != null)) { const n = l.q.filter((x, y) => SH.la[y] === x[2]).length; PG.les[SH.li] = Math.max(PG.les[SH.li] ?? 0, n); savePg(); }
   if (Snd.on && ok) Snd.chips(2, .02);
 }
@@ -1893,7 +1903,7 @@ function drAnswer(j) {
   const [k, d] = gParse(q.s), f = gRow(k, d, q.n, q.c), mxf = Math.max(...f); q.a = j;
   const ok = f[j] >= .35 || f[j] >= mxf * .8;
   DR.n++; if (ok) { DR.ok++; DR.run++; DR.best = Math.max(DR.best, DR.run); } else DR.run = 0;
-  saveDr(); pgDrill(ok); if (Snd.on) ok ? Snd.chips(2, .02) : 0;
+  saveDr(); pgDrill(ok); trk('drill', 'pre' + (ok ? 1 : 0)); if (Snd.on) ok ? Snd.chips(2, .02) : 0;
 }
 // ---------- Тренажёр после флопа: решения солвера на трёх улицах, посчитаны заранее на 37 флопах ----------
 let PF = null, PFload = null, PFnx = null;
@@ -2052,7 +2062,7 @@ function pfAnswer(j) {
   const fl = PFF[q.fl], f = pfFreq(fl, q.node, q.j), mxf = Math.max(...f); q.a = j;
   const ok = f[j] >= .35 || f[j] >= mxf * .8;
   DR.pn++; if (ok) { DR.pok++; DR.prun++; DR.pbest = Math.max(DR.pbest, DR.prun); } else DR.prun = 0;
-  saveDr(); pgDrill(ok); if (Snd.on) ok ? Snd.chips(2, .02) : 0;
+  saveDr(); pgDrill(ok); trk('drill', 'post' + (ok ? 1 : 0)); if (Snd.on) ok ? Snd.chips(2, .02) : 0;
 }
 // ---------- Сохранить и загрузить: вся история, досье и тренажёр одним файлом ----------
 function exportData() {
@@ -2755,6 +2765,7 @@ function start(d) {
   if (DOM) { try { const m = JSON.parse(localStorage.getItem('poker-multi-v1') || 'null'); if (m && m.seats && m.seats.length === m.n) M = m; } catch (e) {} }
   if (TB > 2 && (!M || M.n !== TB)) mNew(TB, M);
   if (!DOM) return;
+  trk('open', (/; wv\)/.test(navigator.userAgent) ? 'apk' : matchMedia('(display-mode: standalone)').matches ? 'pwa' : 'web') + '.' + TB);
   const ctl = $('ctl');
   ctl.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -2799,7 +2810,7 @@ function start(d) {
     if (e.target.id === 'sheet') return closeSheet();
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     const top = () => { $('sheet').querySelector('.sh-in').scrollTop = 0; };
-    if (b.dataset.tab) { SH.view = b.dataset.tab; SH.msg = ''; if (b.dataset.tab === 'prog') SH.pmDef = TB === 2 ? 'hu' : M && M.spin ? 'spin' : 't' + TB; renderSheet(); }
+    if (b.dataset.tab) { trk('tab', b.dataset.tab); SH.view = b.dataset.tab; SH.msg = ''; if (b.dataset.tab === 'prog') SH.pmDef = TB === 2 ? 'hu' : M && M.spin ? 'spin' : 't' + TB; renderSheet(); }
     else if (b.dataset.pm) { SH.pm = b.dataset.pm; renderSheet(); }
     else if (b.dataset.ls != null) { SH.view = 'lesson'; SH.li = +b.dataset.ls; SH.la = []; renderSheet(); top(); }
     else if (b.dataset.lq) { const [k, j] = b.dataset.lq.split(':').map(Number); lessonAnswer(k, j); renderSheet(); }

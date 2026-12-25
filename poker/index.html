@@ -16,7 +16,7 @@
 <meta property="og:image" content="https://horizonventures.app/poker/og.png">
 <meta property="og:url" content="https://horizonventures.app/poker/">
 <meta name="twitter:card" content="summary_large_image">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://aiadmin.app; font-src 'self'; connect-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="/poker/fonts/fonts.css">
 <script type="application/ld+json">
 {
@@ -65,7 +65,7 @@
         { "@type": "Question", "name": "Как сохранить прогресс, если сменю телефон?", "acceptedAnswer": { "@type": "Answer", "text": "Во вкладке «Раздачи» нажмите «Сохранить в файл»: в файл попадут история раздач, досье солвера на вас и счёт тренажёра. На новом устройстве нажмите «Загрузить из файла». Файл остаётся у вас, на сервер ничего не отправляется." } },
         { "@type": "Question", "name": "Есть ли фоновая музыка?", "acceptedAnswer": { "@type": "Answer", "text": "Да, спокойный лаунж-джаз: электропиано, контрабас, щётки и иногда вибрафон. Музыка сочиняется на ходу прямо в браузере, поэтому каждый раз звучит немного по-новому и работает без интернета. Включается кнопкой с нотой в шапке, громкость регулируется ползунком в блоке «Музыка». По умолчанию выключена, во время выигрыша и проигрыша она чуть стихает." } },
         { "@type": "Question", "name": "Работает ли без интернета?", "acceptedAnswer": { "@type": "Answer", "text": "Да. После первого открытия игра сохраняется на устройстве и работает в самолёте или метро. Партия продолжается с того же места." } },
-        { "@type": "Question", "name": "Нужна ли регистрация?", "acceptedAnswer": { "@type": "Answer", "text": "Нет. Никаких аккаунтов и почты. Счёт и текущая партия хранятся только на вашем устройстве." } }
+        { "@type": "Question", "name": "Нужна ли регистрация?", "acceptedAnswer": { "@type": "Answer", "text": "Нет. Никаких аккаунтов и почты. Счёт и текущая партия хранятся только на вашем устройстве. Мы видим только обезличенную статистику: сколько раз открыли игру и сыграли раздач, без имени, IP-адреса и cookies." } }
       ]
     }
   ]
@@ -221,7 +221,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 24px}
     <details><summary>Как сохранить прогресс, если сменю телефон?</summary><p>Во вкладке «Раздачи» нажмите «Сохранить в файл»: в файл попадут история раздач, досье солвера на вас и счёт тренажёра. На новом устройстве нажмите «Загрузить из файла». Файл остаётся у вас, на сервер ничего не отправляется.</p></details>
     <details><summary>Есть ли фоновая музыка?</summary><p>Да, спокойный лаунж-джаз: электропиано, контрабас, щётки и иногда вибрафон. Музыка сочиняется на ходу прямо в браузере, поэтому каждый раз звучит немного по-новому и работает без интернета. Включается кнопкой с нотой в шапке, громкость регулируется ползунком в блоке «Музыка». По умолчанию выключена, во время выигрыша и проигрыша она чуть стихает.</p></details>
     <details><summary>Работает ли без интернета?</summary><p>Да. После первого открытия игра сохраняется на устройстве и работает в самолёте или метро. Партия продолжается с того же места.</p></details>
-    <details><summary>Нужна ли регистрация?</summary><p>Нет. Никаких аккаунтов и почты. Счёт и текущая партия хранятся только на вашем устройстве.</p></details>
+    <details><summary>Нужна ли регистрация?</summary><p>Нет. Никаких аккаунтов и почты. Счёт и текущая партия хранятся только на вашем устройстве. Мы видим только обезличенную статистику: сколько раз открыли игру и сыграли раздач, без имени, IP-адреса и cookies.</p></details>
   </div>
 </section>
 
@@ -229,5 +229,6 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 24px}
   <div class="in"><span>© 2026 Horizon Ventures E.I.R.L., Перу</span><a href="/">Главная</a><a href="/privacy.html">Конфиденциальность</a><a href="/support.html">Поддержка</a></div>
 </footer>
 <script src="/poker/install.js"></script>
+<script>(function(){function t(e,x){try{if(/[?&]notrack/.test(location.search))localStorage.setItem('poker-notrack','1');if(localStorage.getItem('poker-notrack')==='1')return;var u=localStorage.getItem('poker-uid');if(!u){u=Math.random().toString(36).slice(2,10);localStorage.setItem('poker-uid',u);}new Image().src='https://aiadmin.app/px/poker.gif?u='+u+'&e='+e+(x?'&x='+encodeURIComponent(x):'')+'&r='+Date.now();}catch(z){}}var r='';try{r=document.referrer?new URL(document.referrer).hostname:'';}catch(z){}t('land',r);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[data-apk]');if(a)t('apk');});})();</script>
 </body>
 </html>
