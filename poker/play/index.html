@@ -259,6 +259,17 @@ header h1{display:none}header{margin-bottom:4px}#info{font-size:12px}
 .ctl button.big{min-height:48px}.szb button{min-height:38px}
 }
 .why{border-left:3px solid var(--gold);background:rgba(201,164,92,.07);border-radius:6px;padding:8px 12px;margin:10px 0;font-size:15px;line-height:1.45}.why p{margin:4px 0}.why b{color:var(--gold)}
+.pk{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;max-width:560px;margin:4px 0 8px}
+.pk button{min-height:34px;padding:0;font:600 clamp(10px,2.8vw,14px)/1 Inter,system-ui,sans-serif;border-radius:5px;box-shadow:none}
+.pk button.r{color:#ef8b7b}.pk button[aria-pressed="true"]{background:linear-gradient(180deg,#e3c47f,#b08a44);color:#1a1208;border-color:#e8cf94}
+.pk button:disabled{opacity:.25}
+.rpl{margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);font-size:14px;line-height:1.45}
+.rpl .st{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-top:4px}
+.rpin{display:flex;gap:8px;align-items:stretch;margin-top:8px}.rpin input{width:90px;min-height:44px;background:#1d1914;color:var(--cream);border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:16px}
+.rpin button{flex:1}
+.seg.sm button{min-height:38px;flex:0 1 auto;padding:0 12px;font-size:14px}
+.sheet.hello .tabs{visibility:hidden}
+.hl{font-size:16px;line-height:1.5}.hl .qz button{font-size:16px}
 </style>
 </head>
 <body>
@@ -1706,14 +1717,17 @@ const mc = c => `<span class="mc${(c & 3) === 1 || (c & 3) === 2 ? ' r' : ''}">$
 const STN = { preflop: 'До флопа', flop: 'Флоп', turn: 'Тёрн', river: 'Ривер' };
 let SH = { open: false, view: 'hands', i: -1 };
 function openSheet(view, i) { SH = { open: true, view, i: i ?? -1, dm: SH.dm, ck: SH.ck }; renderSheet(); $('sheet').hidden = false; $('shX').focus(); }
-function closeSheet() { SH.open = false; $('sheet').hidden = true; $('histB').focus(); }
+function closeSheet() { if (SH.view === 'hello') helloSeen(); SH.open = false; $('sheet').hidden = true; $('histB').focus(); }
 function netH(r) { return `<span class="net ${r.net > 0 ? 'p' : r.net < 0 ? 'm' : ''}">${r.net > 0 ? '+' : r.net < 0 ? '−' : ''}${Math.abs(r.net)}<small>${r.net ? (r.net > 0 ? '+' : '−') + fmtBB(Math.abs(r.net) / r.bb) + ' ББ' : 'поровну'}</small></span>`; }
 function badN(r) { return r.dec.filter(d => d.f < .12).length; }
 function renderSheet() {
-  const tab = { leaks: 'leaks', quiz: 'leaks', grid: 'grid', drill: 'drill', check: 'drill', prog: 'prog', learn: 'learn', lesson: 'learn' }[SH.view] || 'hands';
+  const tab = { leaks: 'leaks', quiz: 'leaks', grid: 'grid', drill: 'drill', check: 'drill', prog: 'prog', learn: 'learn', lesson: 'learn', hello: '' }[SH.view] ?? 'hands';
+  $('sheet').classList.toggle('hello', SH.view === 'hello');
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   const el = $('shBody');
   if (SH.view === 'grid') { el.innerHTML = gridView(); return; }
+  if (SH.view === 'rp') { el.innerHTML = rpView(); return; }
+  if (SH.view === 'hello') { el.innerHTML = helloView(); return; }
   if (SH.view === 'drill') { el.innerHTML = drillView(); return; }
   if (SH.view === 'check') { el.innerHTML = ckView(); return; }
   if (SH.view === 'prog') { el.innerHTML = progView(); return; }
@@ -1723,8 +1737,9 @@ function renderSheet() {
   if (SH.view === 'leaks') { el.innerHTML = leaksView(); return; }
   if (SH.view === 'quiz') { el.innerHTML = quizView(); return; }
   const io = `<div class="nav io"><button data-ex="1">Сохранить в файл</button><button data-im="1">Загрузить из файла</button></div><p class="mut" id="ioMsg">${SH.msg || 'В файл попадает вся история, досье солвера на тебя, счёт тренажёра и прогресс. Пригодится, если почистишь браузер или сменишь телефон.'}</p>`;
-  if (!HIST.length) { el.innerHTML = '<p class="mut">Пока пусто. Сыграй раздачу, и она появится здесь с разбором каждого твоего хода.</p>' + io; return; }
-  let h = `<p class="mut">Раздач в истории: ${HIST.length}, свежие сверху. Нажми на раздачу, чтобы увидеть разбор.</p>`;
+  const rpB = '<div class="nav" style="margin:0 0 10px"><button class="hot" data-view="rp">Разобрать раздачу из своего клуба</button></div>';
+  if (!HIST.length) { el.innerHTML = rpB + '<p class="mut">Здесь появятся раздачи один на один с разбором каждого твоего хода. Раздачи за столом на 3–9 разбираются прямо за столом и в «Утечках».</p>' + io; return; }
+  let h = rpB + `<p class="mut">Раздач в истории: ${HIST.length}, свежие сверху. Нажми на раздачу, чтобы увидеть разбор.</p>`;
   for (let i = HIST.length - 1; i >= 0; i--) {
     const r = HIST[i], b = badN(r);
     h += `<button class="hrow" data-h="${i}"><span class="n">№${r.n}</span><span class="cs"><span>${r.hole.map(mc).join('')}</span><span class="bd">${r.board.length ? r.board.map(mc).join('') : 'без флопа'}${b ? ` <span class="mk b">✗${b > 1 ? b : ''}</span>` : ''}</span></span>${netH(r)}</button>`;
@@ -1964,9 +1979,11 @@ function gSum(k, d, n) {
   return { acts, t: t.map(v => w ? v / w : 0) };
 }
 function gridView() {
+  if (SH.gm == null) SH.gm = chGm();
+  if (SH.gm !== 'hu') return chSwitch() + chartView();
   const g = SH.g || (SH.g = { s: 'd50', n: 'O', c: -1 }), [k, d] = gParse(g.s);
   if (!gNodes(k).includes(g.n)) g.n = 'O';
-  let h = `<p class="mut" style="margin:2px 0 8px">Что делает солвер до флопа с каждой рукой. Посчитано заранее как равновесие для игры один на один: эту стратегию нельзя обыграть, если не ошибаться самому.</p>`;
+  let h = chSwitch() + `<p class="mut" style="margin:2px 0 8px">Что делает солвер до флопа с каждой рукой. Посчитано заранее как равновесие для игры один на один: эту стратегию нельзя обыграть, если не ошибаться самому.</p>`;
   h += `<div class="gsel"><label>Стек <select id="gS">${G_DEPTHS.map(s => `<option value="${s}"${s === g.s ? ' selected' : ''}>${gDName(s)}</option>`).join('')}</select></label>`;
   h += `<label>Ситуация <select id="gN">${gNodes(k).map(n => `<option value="${n}"${n === g.n ? ' selected' : ''}>${k === 'p' ? (n === 'O' ? 'Баттон: олл-ин или фолд' : 'ББ против олл-ина') : GSIT[n][0]}</option>`).join('')}</select></label></div>`;
   const sm = gSum(k, d, g.n);
@@ -2359,8 +2376,9 @@ function icmEq(st, pay) {
 // Надбавка за риск вылета: насколько больше шанса нужно, чтобы поставить стек против игрока j,
 // чем нужно по фишкам. null — вне турнира и в Spin & Go (там всё забирает победитель).
 const mIcmC = new Map();
+let RPX = false; // идёт разбор своей раздачи или расчёт шпаргалки: не сохранять, не считать в счёт
 function mIcm(i, j) {
-  if (!M || !M.spin || j == null || j < 0) return null;
+  if (!M || !M.spin || M.noIcm || j == null || j < 0) return null;
   const pay = PAYS[M.n]; if (!pay || pay.length < 2) return null;
   const al = M.seats.map((_, k) => k).filter(k => !M.seats[k].out);
   if (al.length < 2 || !al.includes(i) || !al.includes(j)) return null;
@@ -2498,7 +2516,7 @@ function mAct(i, t, to) {
     mLog(`${nm}: фолд`);
     const live = M.seats.map((_, j) => j).filter(j => !M.seats[j].f);
     if (live.length === 1) return mWinNoSd(live[0]);
-    if (i === 0 && AUTONX && !TEST && !mFast) { const hn = M.handNo; setTimeout(() => { if (M && M.handNo === hn) mSkip(); }, 650); }
+    if (i === 0 && AUTONX && !TEST && !mFast && !RPX) { const hn = M.handNo; setTimeout(() => { if (M && M.handNo === hn) mSkip(); }, 650); }
     return mNext(i);
   }
   if (t === 'check') { mLog(`${nm}: чек`); s.la = 'Чек'; s.lt = 'c'; }
@@ -2527,6 +2545,8 @@ function mDeal() {
 }
 function mEndStreet() {
   mCollect();
+  // разбор своей раздачи: карты следующей улицы вводит игрок, раздача кончается, когда тебе больше нечего решать
+  if (RPX) { M.toAct = -1; M.phase = M.street === 'river' || M.seats[0].f || M.seats[0].st === 0 || M.seats.filter(s => !s.f && s.st > 0).length <= 1 ? 'rpEnd' : 'rpBoard'; return; }
   if (M.street === 'river') return mShowdown();
   const can = M.seats.filter(s => !s.f && s.st > 0).length;
   if (can <= 1) return mRunout();
@@ -2573,6 +2593,7 @@ function mShowdown() {
 }
 function mWinNoSd(w) {
   mCollect();
+  if (RPX) { M.toAct = -1; M.phase = 'rpEnd'; return; }
   const won = M.pot; M.seats[w].st += won; M.pot = 0; M.wins = [w];
   mEndHand(w === 0 ? `Все сбросили. Банк ${won} твой.` : `${M.seats[w].nm} забирает ${won} без вскрытия.`);
 }
@@ -2787,16 +2808,17 @@ function mBotPol(i) {
 }
 
 // ---------- Подписи, оценка хода ----------
+const mAm = x => RPX ? fmtBB(x / M.bb) + ' бб' : x;
 function mOptLabel(i, o) {
   const s = M.seats[i], call = mCur() - s.bet;
   if (o.t === 'fold') return 'Фолд';
   if (o.t === 'check') return 'Чек';
-  if (o.t === 'call') return 'Колл ' + Math.min(call, s.st);
-  if (o.to >= s.bet + s.st) return 'Олл-ин ' + o.to;
+  if (o.t === 'call') return 'Колл ' + mAm(Math.min(call, s.st));
+  if (o.to >= s.bet + s.st) return 'Олл-ин ' + mAm(o.to);
   if (M.street === 'preflop') return 'Рейз до ' + +(o.to / M.bb).toFixed(1) + 'bb';
   const fr = (o.to - mCur()) / (mPot() + call);
   const nm = fr < .4 ? '⅓ банка' : fr < .6 ? '½ банка' : fr < .9 ? '¾ банка' : fr < 1.1 ? 'банк' : 'овербет';
-  return (mCur() === 0 ? 'Ставка ' : 'Рейз до ') + o.to + ' (' + nm + ')';
+  return (mCur() === 0 ? 'Ставка ' : 'Рейз до ') + mAm(o.to) + ' (' + nm + ')';
 }
 function mRaiseSizes(i) {
   const s = M.seats[i], c = mCur(), call = c - s.bet, mx = s.bet + s.st, bb = M.bb;
@@ -2811,19 +2833,236 @@ function mRaiseSizes(i) {
 function mGrade(t, to) {
   const { opts, eq, icm } = mPol(0), s = M.seats[0];
   const f = opts.filter(o => o.t === t).reduce((a, o) => a + o.f, 0);
-  const st = mSt(); st.t++; if (f >= .12) st.g++;
-  pgDec(f >= .12);
+  if (!RPX) { const st = mSt(); st.t++; if (f >= .12) st.g++; pgDec(f >= .12); }
   const call = Math.min(mCur() - s.bet, s.st), mx = s.bet + s.st;
   const toC = t === 'raise' ? Math.round(clamp(to ?? mMinTo(0), mMinTo(0), mx)) : undefined;
   const base = M.street === 'preflop' ? 0 : mCur();
   const sz = t === 'raise' ? sizeCmp(toC, opts.filter(o => o.t === 'raise').map(o => [o.to, mOptLabel(0, o)]), base, mx) : null;
   const d = { s: M.street, t, lbl: mOptLabel(0, { t, to: toC }), f, top: opts.slice(0, 3).map(o => [mOptLabel(0, o), o.f]), eq, pc: M.street === 'preflop' ? mr(s.hole) : null,
-    need: call > 0 ? call / (mPot() + call) : null, loss: null, hint: !!S.showHint, sz, pos: mPos(0), ko: M.seats.filter((o, j) => j && !o.f).length,
+    need: call > 0 ? call / (mPot() + call) : null, loss: null, hint: RPX || !!S.showHint, sz, pos: mPos(0), ko: M.seats.filter((o, j) => j && !o.f).length,
     icm: icm && icm.p >= .02 ? [Math.round(icm.chip * 100), Math.round(icm.need * 100), icm.beh || 0] : null };
   if (sz && !sz.ok && f >= .12) mLog(`Размер: у тебя ${d.lbl.toLowerCase()}, стратегия чаще: ${sz.rec.toLowerCase()}.`, 'bad');
   if (f < .12) mLog(`Неточность: стратегия так играет в ${Math.round(f * 100)}% случаев. Чаще всего здесь: ${mOptLabel(0, opts[0]).toLowerCase()} (${Math.round(opts[0].f * 100)}%).`, 'bad');
-  mdNote(d, opts);
+  if (!RPX) mdNote(d, opts);
   M.dec.push(d); M.lastDec = d;
+}
+
+
+// ---------- Синтетический стол: для шпаргалки и разбора своей раздачи (живую игру не трогает) ----------
+const rpPosList = n => n === 2 ? ['BTN', 'BB'] : [...POSE[n], 'BTN', 'SB', 'BB']; // порядок хода до флопа
+const rpSeatOf = (n, pos) => (n === 2 ? ['BTN', 'BB'] : ['BTN', 'SB', 'BB', ...POSE[n]]).indexOf(pos); // место от баттона
+function rpBlank(n, tour, d) {
+  const seats = [];
+  for (let k = 0; k < n; k++) seats.push({ nm: k ? 'Игрок ' + (k + 1) : 'Ты', st: Math.round(d * 100), w: 0, hole: [], bet: 0, inv: 0, f: false, ac: false, ro: true, rng: 1, out: false, la: '' });
+  return { tb: tour ? (n === 3 ? 3 : 10 + n) : n, n, spin: !!tour, noIcm: true, seats, btn: 0, handNo: -1, sb: 50, bb: 100, board: [], deck: [], pot: 0, street: 'preflop', toAct: -1, lastRaise: 100, phase: 'bet', log: [], hist: [], result: '', wins: [], winCards: [], reveal: false, dec: [], lastDec: null, st0: 0, stats: {} };
+}
+// выполнить fn на синтетическом столе m, потом вернуть живую игру на место
+function rpWith(m, fn) { const keep = M, kx = RPX; M = m; RPX = true; try { return fn(); } finally { M = keep; RPX = kx; } }
+function rpSeat(pos) { const k0 = rpSeatOf(M.n, pos); M.btn = (M.n - k0) % M.n; } // посадить тебя (место 0) на позицию
+function rpBlinds() {
+  const od = mOrder(), sbI = od.length === 2 ? od[0] : od[1], bbI = od.length === 2 ? od[1] : od[2];
+  mPost(sbI, M.sb); mPost(bbI, M.bb); M.lastRaise = M.bb; M.phase = 'bet'; M.street = 'preflop';
+  mNext(bbI);
+}
+// клетка таблицы 13×13 → две карты (масти условные): выше диагонали одной масти, ниже разных
+function cellCards(c) { const i = Math.floor(c / 13), j = c % 13, a = 12 - i, b = 12 - j; return i === j ? [a * 4, a * 4 + 1] : i < j ? [a * 4, b * 4] : [b * 4, a * 4 + 1]; }
+
+// ---------- Шпаргалка до флопа для стола на 3–9 по тем же правилам, по которым солвер оценивает твои ходы ----------
+const CHT = [['hu', '1 на 1'], ['9', 'На 9'], ['8', 'На 8'], ['6', 'На 6'], ['4', 'На 4'], ['spin', 'Spin & Go']];
+const CHS = { o: 'Открываю первым', v: 'Против рейза', s: 'Олл-ин или фолд', a: 'Против олл-ина' };
+const chGm = () => TB === 2 ? 'hu' : TB === 3 ? 'spin' : String(tbN(TB) >= 9 ? 9 : tbN(TB) >= 8 ? 8 : tbN(TB) >= 6 ? 6 : 4);
+const chSwitch = () => `<div class="seg sm" role="group" aria-label="Стол" style="margin:2px 0 8px">${CHT.map(([v, l]) => `<button data-gm="${v}" aria-pressed="${SH.gm === v}">${l}</button>`).join('')}</div>`;
+const CHC = new Map();
+function chCalc(n, tour, d, sit, me, op) {
+  const key = [n, tour, d, sit, me, op].join('|');
+  if (CHC.has(key)) return CHC.get(key);
+  const m = rpBlank(n, tour, d);
+  const res = rpWith(m, () => {
+    rpSeat(me); rpBlinds();
+    let g = 0;
+    while (M.phase === 'bet' && M.toAct > 0 && g++ < 20) {
+      const i = M.toAct;
+      if (op && mPos(i) === op && !mRaisesPre()) mAct(i, 'raise', sit === 'a' ? M.seats[i].st + M.seats[i].bet : M.bb * (op === 'SB' ? 3 : 2.5));
+      else mAct(i, 'fold');
+    }
+    if (M.toAct !== 0) return null;
+    const out = [];
+    for (let c = 0; c < 169; c++) {
+      M.seats[0].hole = cellCards(c);
+      const mx = M.seats[0].st + M.seats[0].bet, r = { r: 0, a: 0, c: 0 };
+      for (const o of mPol(0).opts) { if (o.t === 'raise') { if (o.to >= mx) r.a += o.f; else r.r += o.f; } else if (o.t === 'call') r.c += o.f; }
+      out.push(r);
+    }
+    return out;
+  });
+  CHC.set(key, res);
+  return res;
+}
+// список рук коротко: «66+, ATs+, KQo»
+function handsShort(on) {
+  const out = [];
+  const add = (idx, name, top) => {
+    let k = 0;
+    while (k < idx.length) {
+      let e = k; while (e + 1 < idx.length && idx[e + 1] === idx[e] + 1) e++;
+      const a = idx[k], b = idx[e];
+      out.push(a === top && b > a ? name(b) + '+' : a === b ? name(a) : name(a) + '–' + name(b));
+      k = e + 1;
+    }
+  };
+  const pairs = []; for (let i = 0; i < 13; i++) if (on(i * 14)) pairs.push(i);
+  add(pairs, i => GR[i] + GR[i], 0);
+  for (const su of [1, 0]) for (let i = 0; i < 12; i++) {
+    const js = []; for (let j = i + 1; j < 13; j++) if (on(su ? i * 13 + j : j * 13 + i)) js.push(j);
+    add(js, j => GR[i] + GR[j] + (su ? 's' : 'o'), i + 1);
+  }
+  return out.join(', ');
+}
+function chartView() {
+  const spin = SH.gm === 'spin', n = spin ? 3 : +SH.gm, L = rpPosList(n);
+  const c = SH.ch && SH.ch.gm === SH.gm ? SH.ch : (SH.ch = { gm: SH.gm, sit: 'o', me: n === 3 ? 'BTN' : L[0], op: '', c: -1 });
+  const opener = c.sit === 'o' || c.sit === 's';
+  const meL = opener ? L.filter(p => p !== 'BB') : L.slice(1);
+  if (!meL.includes(c.me)) c.me = opener ? meL[0] : 'BB';
+  const opL = opener ? [] : L.slice(0, L.indexOf(c.me));
+  if (!opener && !opL.includes(c.op)) c.op = opL.includes('BTN') ? 'BTN' : opL[opL.length - 1];
+  const d = c.sit === 's' || c.sit === 'a' ? 12 : spin ? 25 : 100;
+  const R = chCalc(n, spin || d <= 12, d, c.sit, c.me, opener ? '' : c.op);
+  let h = `<p class="mut" style="margin:0 0 8px">Шпаргалка: что делать до флопа с каждой рукой. Солвер считает её по тем же правилам, по которым оценивает твои ходы за столом.</p>`;
+  h += `<div class="seg sm" role="group" aria-label="Ситуация">${Object.entries(CHS).map(([k, l]) => `<button data-chs="${k}" aria-pressed="${c.sit === k}">${l}</button>`).join('')}</div>`;
+  h += `<p class="mut" style="margin:8px 0 4px">${opener ? 'Ты' : 'Ты сидишь'}</p><div class="seg sm" role="group" aria-label="Твоё место">${meL.map(p => `<button data-chp="${p}" aria-pressed="${c.me === p}">${p}</button>`).join('')}</div>`;
+  if (!opener) h += `<p class="mut" style="margin:8px 0 4px">${c.sit === 'a' ? 'Олл-ин ставит' : 'Рейз 2,5 бб делает'}</p><div class="seg sm" role="group" aria-label="Кто ставит">${opL.map(p => `<button data-cho="${p}" aria-pressed="${c.op === p}">${p}</button>`).join('')}</div>`;
+  if (!R) return h + '<p class="lead">Эту ситуацию посчитать не получилось.</p>';
+  const w = R.reduce((a, _, k) => a + cellN(k), 0), sum = key => R.reduce((a, x, k) => a + x[key] * cellN(k), 0) / w;
+  const COL = { a: '#8f1f30', r: '#c9563f', c: '#2f8a68', f: '#2a251f' };
+  const nm = c.sit === 'o' ? { r: 'Рейз', a: 'Олл-ин' } : c.sit === 's' ? { r: 'Рейз', a: 'Олл-ин' } : c.sit === 'a' ? { r: 'Рейз', a: 'Колл олл-ина' } : { r: '3-бет', a: '3-бет олл-ин' };
+  if (c.sit === 'a') R.forEach(x => { x.a += x.c; x.c = 0; }); // против олл-ина колл и есть олл-ин
+  const parts = [['a', nm.a], ['r', nm.r], ['c', 'Колл'], ['f', 'Фолд']].map(([k, l]) => [k, l, k === 'f' ? 1 - sum('a') - sum('r') - sum('c') : sum(k)]).filter(x => x[2] >= .005);
+  h += `<p class="lead" style="margin:10px 0 6px">${d} бб в стеке. ${c.sit === 'o' ? `До тебя все сбросили: открывай рейзом ${c.me === 'SB' ? '3' : '2,5'} бб.` : c.sit === 's' ? 'Стек короткий: ставь всё или сбрасывай, без маленьких рейзов.' : c.sit === 'a' ? `${c.op} поставил всё, остальные сбросили.` : `${c.op} открыл рейзом 2,5 бб, остальные сбросили.`}</p>`;
+  h += `<div class="glg">${parts.map(([k, l, v]) => `<span><i style="background:${COL[k]}"></i>${l} ${Math.round(v * 100)}%</span>`).join('')}</div><div class="grid" role="grid">`;
+  R.forEach((x, k) => {
+    let st = [], p = 0;
+    for (const key of ['a', 'r', 'c']) if (x[key] > .001) { const y = p + x[key] * 100; st.push(`${COL[key]} ${p.toFixed(1)}% ${y.toFixed(1)}%`); p = y; }
+    st.push(`${COL.f} ${p.toFixed(1)}% 100%`);
+    h += `<button class="gc${k === c.c ? ' sel' : ''}" data-cc="${k}" style="background:linear-gradient(90deg,${st.join(',')})" aria-label="${cellName(k)}">${cellName(k).replace(/[so]$/, '')}<i>${cellName(k).slice(2)}</i></button>`;
+  });
+  h += '</div>';
+  if (c.c >= 0) { const x = R[c.c], f = 1 - x.a - x.r - x.c; h += `<p class="lead"><b>${cellName(c.c)}</b>: ${[[nm.a, x.a], [nm.r, x.r], ['колл', x.c], ['фолд', f]].filter(y => y[1] >= .01).sort((p, q) => q[1] - p[1]).map(([l, v]) => `${l.toLowerCase()} ${Math.round(v * 100)}%`).join(', ')}</p>`; }
+  const play = k => R[k].a + R[k].r >= .5, call = k => R[k].c >= .5 && !play(k), mix = k => R[k].a + R[k].r + R[k].c >= .15 && !play(k) && !call(k);
+  const ln = (t, f) => { const x = handsShort(f); return x ? `<p class="lead" style="margin:6px 0"><b>${t}:</b> ${x}</p>` : ''; };
+  h += ln(c.sit === 'v' ? '3-бет' : c.sit === 'a' ? 'Колл олл-ина' : c.sit === 's' ? 'Олл-ин' : 'Открывай', play) + ln('Колл', call) + ln('Иногда, по ситуации', mix);
+  h += `<p class="mut">Нажми на клетку, чтобы увидеть точные проценты. Выше диагонали руки одной масти (s), ниже разных (o), T значит десятка.${d <= 12 ? ' Короткий стек бывает в турнирах, поэтому здесь турнирная стратегия.' : ''} Без учёта призовых: у призовых мест солвер играет осторожнее, это видно в подсказке за столом.</p>`;
+  return h;
+}
+
+// ---------- Разбор своей раздачи из клуба: вводишь раздачу по шагам, солвер оценивает каждый твой ход ----------
+function rpDef() { const n = TB === 2 ? 2 : tbN(TB), tour = tbTour(TB); return { st: 'set', n, tour, d: tour ? (TB === 3 ? 25 : 60) : 100, pos: '', cards: [], pick: [], m: null, undo: [] }; }
+const rpCd = c => `<b class="${(c & 3) === 1 || (c & 3) === 2 ? 'r' : ''}" style="${(c & 3) === 1 || (c & 3) === 2 ? 'color:#ef8b7b' : ''}">${RK[c >> 2]}${SU[c & 3]}</b>`;
+function rpPicker(sel, used, max) {
+  let h = '<div class="pk">';
+  for (let su = 0; su < 4; su++) for (let r = 12; r >= 0; r--) {
+    const c = r * 4 + su, on = sel.includes(c);
+    h += `<button data-rc="${c}" class="${su === 1 || su === 2 ? 'r' : ''}" aria-pressed="${on}"${!on && (used.includes(c) || sel.length >= max) ? ' disabled' : ''}>${RK[r] === '10' ? 'T' : RK[r]}${SU[su]}</button>`;
+  }
+  return h + '</div>';
+}
+function rpStart() {
+  const r = SH.rp; mIcmC.clear(); mEqC.clear();
+  r.m = rpBlank(r.n, r.tour, r.d); r.undo = []; r.pick = []; r.st = 'play';
+  rpWith(r.m, () => { rpSeat(r.pos); M.seats[0].hole = r.cards.slice(); rpBlinds(); });
+  trk('rp', 'go.' + r.n);
+}
+function rpAfter() { if (M.seats[0].f || M.seats[0].st === 0) { M.toAct = -1; M.phase = 'rpEnd'; } }
+function rpDo(t, to) {
+  const r = SH.rp; if (!r.m) return;
+  r.undo.push(JSON.stringify(r.m));
+  rpWith(r.m, () => { const i = M.toAct; if (M.phase !== 'bet' || i < 0) return; mAct(i, t, to); rpAfter(); });
+  if (r.m.phase === 'rpEnd') trk('rp', 'end.' + r.m.dec.length);
+}
+function rpFoldToMe() {
+  const r = SH.rp; r.undo.push(JSON.stringify(r.m));
+  rpWith(r.m, () => { let g = 0; while (M.phase === 'bet' && M.street === 'preflop' && M.toAct > 0 && g++ < 20) mAct(M.toAct, 'fold'); rpAfter(); });
+}
+function rpBoard() {
+  const r = SH.rp, need = r.m.board.length ? 1 : 3; if (r.pick.length !== need) return;
+  r.undo.push(JSON.stringify(r.m));
+  rpWith(r.m, () => {
+    M.board.push(...r.pick); M.street = { preflop: 'flop', flop: 'turn', turn: 'river' }[M.street];
+    for (const s of M.seats) { if (!s.f) s.la = ''; s.ac = false; s.ro = true; }
+    M.lastRaise = M.bb; M.phase = 'bet'; mNext(M.btn); rpAfter();
+  });
+  r.pick = [];
+}
+function rpUndo() { const r = SH.rp; if (!r.undo.length) { r.st = 'set'; r.m = null; return; } r.m = JSON.parse(r.undo.pop()); r.pick = []; }
+function rpLog() {
+  const m = M, nmP = i => i === 0 ? 'Ты' : mPos(i); let h = '', cur = '', k = 0, bet = false;
+  for (const x of m.hist) {
+    if (x.s !== cur) { cur = x.s; bet = false; h += `<div class="st">${STN[x.s]}${x.s !== 'preflop' ? ' · ' + m.board.slice(0, x.s === 'flop' ? 3 : x.s === 'turn' ? 4 : 5).map(rpCd).join(' ') : ''}</div>`; }
+    const t = x.t === 'fold' ? 'фолд' : x.t === 'check' ? 'чек' : x.t === 'call' ? 'колл' : (m.seats[x.p].st === 0 && m.hist.filter(y => y.p === x.p).pop() === x ? 'олл-ин ' : 'до ') + fmtBB(x.to / m.bb) + ' бб';
+    if (x.t === 'fold' && x.p !== 0) continue; // сбросы соперников не загромождают ленту
+    // первая ставка на улице после флопа — «ставка», дальше — «рейз»
+    h += `<div>${x.p === 0 ? '<b>Ты</b>' : nmP(x.p)}: ${x.t === 'raise' ? (t.startsWith('олл') ? t : !bet && x.s !== 'preflop' ? 'ставка ' + t.slice(3) : 'рейз ' + t) : t}</div>`;
+    if (x.t === 'raise') bet = true;
+    if (x.p === 0) { const d = m.dec[k++]; if (d) h += `<div class="fb" style="margin:4px 0 6px">${decWhy(d)}</div>`; }
+  }
+  return h ? `<div class="rpl">${h}</div>` : '';
+}
+function rpView() {
+  const r = SH.rp || (SH.rp = rpDef());
+  if (r.st === 'set') {
+    const L = rpPosList(r.n);
+    if (!L.includes(r.pos)) r.pos = '';
+    let h = `<p class="lead" style="margin:2px 0 8px">Сыграл раздачу в клубе и сомневаешься? Внеси её сюда по шагам, как она шла, и солвер оценит каждый твой ход. Удобно смотреть на снимок экрана раздачи.</p>`;
+    h += `<p class="mut" style="margin:8px 0 4px">Игроков за столом</p><div class="seg sm">${[2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-rn="${n}" aria-pressed="${r.n === n}">${n}</button>`).join('')}</div>`;
+    h += `<p class="mut" style="margin:8px 0 4px">Игра</p><div class="seg sm"><button data-rt="0" aria-pressed="${!r.tour}">Кэш</button><button data-rt="1" aria-pressed="${r.tour}">Турнир, Spin & Go</button></div>`;
+    h += `<p class="mut" style="margin:8px 0 4px">Стек в больших блайндах (у тебя или у соперника, у кого меньше)</p><div class="seg sm">${[10, 15, 20, 25, 40, 60, 100, 150].map(v => `<button data-rd="${v}" aria-pressed="${r.d === v}">${v}</button>`).join('')}</div>`;
+    h += `<p class="mut" style="margin:8px 0 4px">Твоё место</p><div class="seg sm">${L.map(p => `<button data-rpp="${p}" aria-pressed="${r.pos === p}">${p}</button>`).join('')}</div>`;
+    h += `<p class="mut" style="margin:10px 0 4px">Твои карты: ${r.cards.length ? r.cards.map(rpCd).join(' ') : 'нажми две'}</p>` + rpPicker(r.cards, [], 2);
+    const ok = r.pos && r.cards.length === 2;
+    h += `<div class="nav"><button class="hot" data-rgo="1"${ok ? '' : ' disabled'}>${ok ? 'Начать разбор →' : r.pos ? 'Выбери две карты' : 'Выбери своё место'}</button></div>`;
+    h += `<p class="mut">Анте и призовые места не учитываются: стеки у всех считаются равными. Суммы вводи в больших блайндах: в ClubGG их можно включить в настройках стола.</p>`;
+    return h;
+  }
+  return rpWith(r.m, () => {
+    const s0 = M.seats[0];
+    let h = `<p class="mut" style="margin:2px 0 6px">${r.tour ? 'Турнир' : 'Кэш'}, ${r.n} за столом, стек ${r.d} бб · ты ${mPos(0)} · ${s0.hole.map(rpCd).join(' ')}${M.board.length ? ' · стол ' + M.board.map(rpCd).join(' ') : ''}</p>`;
+    h += rpLog();
+    const bar = `<div class="nav"><button data-rpu="1">← Отменить шаг</button><button data-rpn="1">Новая раздача</button></div>`;
+    if (M.phase === 'rpEnd') {
+      const n = M.dec.length, bad = M.dec.filter(d => d.f < .12).length, good = M.dec.filter(d => markOf(d)[0] === 'g').length;
+      h += `<p class="lead" style="margin-top:10px"><b>${n ? `Твоих решений: ${n}. По стратегии: ${good}${bad ? `, неточностей: ${bad}` : ''}.` : 'В этой раздаче тебе не пришлось ничего решать.'}</b> ${n && !bad ? 'Сыграно хорошо.' : bad ? 'Посмотри на ходы с ✗: там стратегия играет иначе.' : ''}</p>`;
+      h += `<p class="mut">Солвер не знал карт соперников: он оценивает ход по тому, что ты видел за столом.</p>`;
+      return h + `<div class="nav"><button data-rpu="1">← Отменить шаг</button><button class="hot" data-rpn="1">Разобрать ещё раздачу</button></div>`;
+    }
+    if (M.phase === 'rpBoard') {
+      const need = M.board.length ? 1 : 3, used = [...s0.hole, ...M.board];
+      h += `<p class="lead" style="margin-top:10px"><b>${need === 3 ? 'Какие карты открылись на флопе?' : M.board.length === 3 ? 'Какая карта пришла на тёрне?' : 'Какая карта пришла на ривере?'}</b> ${r.pick.length ? r.pick.map(rpCd).join(' ') : ''}</p>` + rpPicker(r.pick, used, need);
+      return h + `<div class="nav"><button class="hot" data-rpb="1"${r.pick.length === need ? '' : ' disabled'}>Дальше →</button></div>` + bar;
+    }
+    const i = M.toAct, s = M.seats[i], call = Math.min(mCur() - s.bet, s.st), mx = s.bet + s.st, me = i === 0;
+    h += `<p class="lead" style="margin-top:10px">В банке <b>${fmtBB(mPot() / M.bb)} бб</b>. ${me ? '<b>Твой ход. Что ты сделал?</b>' : `Ход <b>${mPos(i)}</b>. Что он сделал?`}${call > 0 ? ` Доплатить ${fmtBB(call / M.bb)} бб.` : ''}</p>`;
+    h += `<div class="qz"><button data-rpa="fold">${call > 0 ? 'Фолд' : 'Чек'}</button>${call > 0 ? `<button data-rpa="call">${call >= s.st ? 'Колл всем стеком' : 'Колл ' + fmtBB(call / M.bb) + ' бб'}</button>` : ''}</div>`;
+    if (mCanRaise(i)) {
+      const sz = mRaiseSizes(i).filter(([, v]) => v >= mMinTo(i) && v <= mx);
+      h += `<p class="mut" style="margin:8px 0 4px">${mCur() === 0 ? 'Ставка' : 'Рейз до'}:</p><div class="seg sm">${sz.map(([l, v]) => `<button data-rpr="${Math.round(v)}">${v >= mx ? 'Олл-ин' : fmtBB(Math.round(v) / M.bb) + ' бб'}</button>`).join('')}</div>`;
+      h += `<div class="rpin"><input id="rpAmt" type="number" inputmode="decimal" step="0.5" min="${fmtBB(mMinTo(i) / M.bb).replace(',', '.')}" placeholder="бб" aria-label="Сумма в больших блайндах"><button data-rpx="1">Своя сумма, бб</button></div>`;
+    }
+    if (!me && M.street === 'preflop' && !M.hist.some(x => x.p === 0)) h += `<div class="nav"><button data-rpf="1">До тебя все сбросили</button></div>`;
+    return h + bar;
+  });
+}
+
+// ---------- Первые шаги: новичку за минуту объяснить, что здесь и с чего начать ----------
+function helloSeen() { try { localStorage.setItem('poker-hello', '1'); } catch (e) {} }
+function helloView() {
+  const k = SH.hs || 0;
+  if (k === 0) return `<div class="hl"><h2 style="margin:4px 0 8px">Привет! Это покер с солвером</h2><p>Солвер — программа, которая играет почти без ошибок. Ты играешь против соперников за столом, а после каждого твоего хода видишь оценку:</p><p><span class="mk g">✓</span> так играют сильные игроки<br><span class="mk m">~</span> допустимо<br><span class="mk b">✗</span> ошибка, и тут же объяснение почему.</p><p><b>Ты уже играешь в покер?</b></p><div class="qz"><button data-hl="0">Только учусь</button><button data-hl="1">Играю, хочу играть лучше</button></div></div>`;
+  if (k === 1) return `<div class="hl"><h2 style="margin:4px 0 8px">Где играешь чаще всего?</h2><p class="mut">Поставлю такой же стол. Поменять можно в настройках.</p><div class="qz"><button data-ht="9">Стол на 6–9 человек</button><button data-ht="3">Spin & Go</button><button data-ht="19">Турниры</button><button data-ht="2">Один на один</button><button data-ht="6">Пока нигде</button></div></div>`;
+  const nov = SH.hn;
+  let h = `<div class="hl"><h2 style="margin:4px 0 8px">Готово</h2><p>${nov ? 'Соперники играют попроще, подсказка включена: она показывает, как сыграл бы солвер. Начни с первого урока, это три минуты.' : 'Соперники играют в полную силу. Попробуй решать сам, без подсказки, а потом смотри разбор.'}</p>`;
+  h += `<p><b>Что где:</b></p><p>• <b>История</b> — каждая раздача с разбором твоих ходов. Там же можно разобрать раздачу из своего клуба.<br>• <b>Таблицы</b> — шпаргалка: какие руки играть с каждого места.<br>• <b>Утечки</b> — где ты ошибаешься чаще всего.<br>• <b>Проверь себя</b> — пять быстрых решений, если есть минута.</p>`;
+  h += `<div class="nav">${nov ? '<button class="hot" data-hgo="les">Урок 1: как идёт раздача</button><button data-hgo="play">Сразу за стол</button>' : '<button class="hot" data-hgo="play">За стол</button><button data-hgo="grid">Шпаргалка до флопа</button>'}</div></div>`;
+  return h;
 }
 
 // ---------- Ходы соперников, сохранение ----------
@@ -2848,10 +3087,10 @@ function mFinish() {
   } finally { mFast = false; }
 }
 function mSkip() { mFinish(); if (M.phase === 'between') mStartHand(); else mCommit(); }
-function mSave() { if (!DOM || !M) return; try { localStorage.setItem('poker-multi-v1', JSON.stringify(M)); } catch (e) {} }
+function mSave() { if (!DOM || !M || RPX) return; try { localStorage.setItem('poker-multi-v1', JSON.stringify(M)); } catch (e) {} }
 function mCommit() {
   mSave();
-  if (TEST || mFast) return;
+  if (TEST || mFast || RPX) return;
   // ход заранее: чек/фолд или колл любой ставки
   if (M.phase === 'bet' && M.toAct === 0 && M.pre) {
     const p = M.pre, call = mCur() - M.seats[0].bet; M.pre = null;
@@ -3114,6 +3353,27 @@ function start(d) {
     const top = () => { $('sheet').querySelector('.sh-in').scrollTop = 0; };
     if (b.dataset.tab) { trk('tab', b.dataset.tab); SH.view = b.dataset.tab; SH.msg = ''; if (b.dataset.tab === 'prog') SH.pmDef = TB === 2 ? 'hu' : M ? mPgKey() : 't' + TB; renderSheet(); }
     else if (b.dataset.pm) { SH.pm = b.dataset.pm; renderSheet(); }
+    else if (b.dataset.gm) { SH.gm = b.dataset.gm; trk('ch', b.dataset.gm); renderSheet(); }
+    else if (b.dataset.chs) { SH.ch.sit = b.dataset.chs; SH.ch.c = -1; renderSheet(); }
+    else if (b.dataset.chp) { SH.ch.me = b.dataset.chp; SH.ch.c = -1; renderSheet(); }
+    else if (b.dataset.cho) { SH.ch.op = b.dataset.cho; SH.ch.c = -1; renderSheet(); }
+    else if (b.dataset.cc != null) { SH.ch.c = SH.ch.c === +b.dataset.cc ? -1 : +b.dataset.cc; renderSheet(); }
+    else if (b.dataset.rn) { SH.rp.n = +b.dataset.rn; renderSheet(); }
+    else if (b.dataset.rt) { SH.rp.tour = b.dataset.rt === '1'; renderSheet(); }
+    else if (b.dataset.rd) { SH.rp.d = +b.dataset.rd; renderSheet(); }
+    else if (b.dataset.rpp) { SH.rp.pos = b.dataset.rpp; renderSheet(); }
+    else if (b.dataset.rc != null) { const r = SH.rp, c = +b.dataset.rc, a = r.st === 'set' ? r.cards : r.pick, k = a.indexOf(c); if (k >= 0) a.splice(k, 1); else a.push(c); renderSheet(); }
+    else if (b.dataset.rgo) { rpStart(); renderSheet(); top(); }
+    else if (b.dataset.rpa) { rpDo(b.dataset.rpa); renderSheet(); }
+    else if (b.dataset.rpr) { rpDo('raise', +b.dataset.rpr); renderSheet(); }
+    else if (b.dataset.rpx) { const v = parseFloat(String($('rpAmt').value).replace(',', '.')); if (v > 0) { rpDo('raise', Math.round(v * SH.rp.m.bb)); renderSheet(); } else $('rpAmt').focus(); }
+    else if (b.dataset.rpf) { rpFoldToMe(); renderSheet(); }
+    else if (b.dataset.rpb) { rpBoard(); renderSheet(); }
+    else if (b.dataset.rpu) { rpUndo(); renderSheet(); }
+    else if (b.dataset.rpn) { const o = SH.rp; SH.rp = rpDef(); Object.assign(SH.rp, { n: o.n, tour: o.tour, d: o.d }); renderSheet(); top(); }
+    else if (b.dataset.hl) { SH.hn = b.dataset.hl === '0'; SH.hs = 1; trk('hello', SH.hn ? 'new' : 'pro'); renderSheet(); }
+    else if (b.dataset.ht) { setTable(b.dataset.ht); if (SH.hn) { S.showHint = true; setLvl(0); } SH.hs = 2; trk('hello', 't' + b.dataset.ht); renderSheet(); top(); }
+    else if (b.dataset.hgo) { helloSeen(); const g = b.dataset.hgo; trk('hello', g); if (g === 'les') { SH.view = 'lesson'; SH.li = 0; SH.la = []; renderSheet(); top(); } else if (g === 'grid') { SH.view = 'grid'; SH.gm = null; renderSheet(); top(); } else closeSheet(); }
     else if (b.dataset.lm) { SH.lm = b.dataset.lm; renderSheet(); }
     else if (b.dataset.ls != null) { SH.view = 'lesson'; SH.li = +b.dataset.ls; SH.la = []; renderSheet(); top(); }
     else if (b.dataset.lq) { const [k, j] = b.dataset.lq.split(':').map(Number); lessonAnswer(k, j); renderSheet(); }
@@ -3153,6 +3413,7 @@ function start(d) {
   $('hintOn').addEventListener('change', e => { S.showHint = e.target.checked; save(); render(); });
   $('hint').addEventListener('click', e => { if (e.target.id === 'bH') { S.showHint = true; save(); render(); } });
   render();
+  try { if (/[?&]hello/.test(location.search) || !localStorage.getItem('poker-hello') && !localStorage.getItem('poker-state-v1') && !localStorage.getItem('poker-hist-v1')) { SH.hs = 0; openSheet('hello'); } } catch (e) {}
   if (TB > 2) { if (M.phase === 'runout') mRunout(); else if (M.phase === 'bet' && M.toAct > 0) mAiTurn(); }
   else if (S.phase === 'runout') runout();
   else if (S.phase === 'bet' && S.toAct === 1) aiTurn();
@@ -3163,7 +3424,7 @@ if (DOM) {
 } else {
   // режим проверки в node: солвер против солвера
   start({});
-  globalThis.__poker = { mNew, mStartHand, mAct, mPol, mBotPol, mEq, mPos, setTable, get M() { return M; }, set M(v) { M = v; }, get HIST() { return HIST; }, gridView, drillView, drDeal, drAnswer, ckView, ckNew, ckAnswer, get SH() { return SH; }, pfDeal, pfView, pfAnswer, pfMade, pfFreq, PFS, progView, learnView, lessonView, drWhy, pfWhy, gEqVs, lessonAnswer, LES, pgDrill, pgToday, pgHand, pgFlags, pgStats, pgStreak, get PG() { return PG; }, setPF: v => { PF = { v: 1, fl: v.fl.map(({ b, t, r }) => ({ b, t, r })) }; v.fl.forEach(f => { PFF[f.b] = f; }); }, importData, setSHk: (k, v) => { SH[k] = v; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, Music, exploitAdj, resetProf, resetStats, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
+  globalThis.__poker = { chartView, chCalc, handsShort, cellCards, rpView, rpDef, rpStart, rpDo, rpFoldToMe, rpBoard, rpUndo, helloView, get RPX() { return RPX; }, mNew, mStartHand, mAct, mPol, mBotPol, mEq, mPos, setTable, get M() { return M; }, set M(v) { M = v; }, get HIST() { return HIST; }, gridView, drillView, drDeal, drAnswer, ckView, ckNew, ckAnswer, get SH() { return SH; }, pfDeal, pfView, pfAnswer, pfMade, pfFreq, PFS, progView, learnView, lessonView, drWhy, pfWhy, gEqVs, lessonAnswer, LES, pgDrill, pgToday, pgHand, pgFlags, pgStats, pgStreak, get PG() { return PG; }, setPF: v => { PF = { v: 1, fl: v.fl.map(({ b, t, r }) => ({ b, t, r })) }; v.fl.forEach(f => { PFF[f.b] = f; }); }, importData, setSHk: (k, v) => { SH[k] = v; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, Music, exploitAdj, resetProf, resetStats, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
 }
 }
 </script>
