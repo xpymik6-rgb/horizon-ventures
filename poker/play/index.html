@@ -1224,6 +1224,7 @@ function decWhy(d) {
   if (d.pc != null) bits.push(`рука сильнее ${Math.round((1 - d.pc) * 100)}% стартовых`);
   if (d.eq != null) bits.push(`шанс против диапазона ${Math.round(d.eq * 100)}%`);
   if (d.need != null && d.s !== 'preflop') bits.push(`для колла нужно ${Math.round(d.need * 100)}%`);
+  if (d.icm) bits.push(`призовые: рисковать стеком стоит с шансом от ${d.icm[1]}%, а не ${d.icm[0]}%, вылет сейчас дорогой`);
   if (d.loss >= .3) bits.push(`≈ −${fmtBB(d.loss)} ББ без учёта следующих улиц`);
   if (!d.hint) bits.push('без подсказки');
   return h + (bits.length ? `<span class="why">${bits.join(' · ')}</span>` : '');
@@ -2267,6 +2268,51 @@ const mTb = () => M.tb || M.n;                     // код стола теку
 const mLvlH = () => M.n === 3 ? SPH : TRH;         // раздач на уровень блайндов
 const mPgKey = () => M.n === 3 && M.spin ? 'spin' : (M.spin ? 'tr' : 't') + M.n;
 const mTitle = () => M.n === 3 ? 'Spin & Go' : 'Турнир на ' + M.n;
+// Призовые доли: Spin & Go — всё победителю, на 6 — двоим, на 9 — троим
+const PAYS = { 3: [1], 6: [.65, .35], 9: [.5, .3, .2] };
+// Доля призового фонда каждого игрока по стекам (расчёт Мальмута — Харвилла, «ICM»).
+// Игроки с нулём фишек вылетают первыми и делят нижние места.
+function icmEq(st, pay) {
+  const n = st.length, eq = new Array(n).fill(0), z = [], nz = [];
+  st.forEach((x, k) => (x > 0 ? nz : z).push(k));
+  if (z.length) { let a = 0; for (let k = nz.length; k < n; k++) a += pay[k] || 0; for (const k of z) eq[k] = a / z.length; }
+  const top = nz.length;
+  const rec = (rest, place, pr) => {
+    let S = 0; for (const k of rest) S += st[k];
+    for (const k of rest) {
+      const q = pr * st[k] / S; eq[k] += q * (pay[place] || 0);
+      if (place + 1 < Math.min(top, pay.length) && rest.length > 1) rec(rest.filter(x => x !== k), place + 1, q);
+    }
+  };
+  if (top) rec(nz, 0, 1);
+  return eq;
+}
+// Надбавка за риск вылета: насколько больше шанса нужно, чтобы поставить стек против игрока j,
+// чем нужно по фишкам. null — вне турнира и в Spin & Go (там всё забирает победитель).
+const mIcmC = new Map();
+function mIcm(i, j) {
+  if (!M || !M.spin || j == null || j < 0) return null;
+  const pay = PAYS[M.n]; if (!pay || pay.length < 2) return null;
+  const al = M.seats.map((_, k) => k).filter(k => !M.seats[k].out);
+  if (al.length < 2 || !al.includes(i) || !al.includes(j)) return null;
+  const key = [M.handNo, M.street, M.hist.length, i, j].join('|');
+  if (mIcmC.has(key)) return mIcmC.get(key);
+  const T = k => M.seats[k].st + M.seats[k].inv;
+  const X = Math.min(T(i), T(j));
+  let D = 0; for (const k of al) if (k !== i && k !== j) D += M.seats[k].inv;
+  const base = al.map(k => k === i || k === j ? 0 : T(k) - M.seats[k].inv);
+  const vi = al.indexOf(i), vj = al.indexOf(j), inv = M.seats[i].inv;
+  // три исхода: сбросить, проиграть схватку, выиграть схватку
+  const st3 = [[T(i) - inv, T(j) + inv + D], [T(i) - X, T(j) + X + D], [T(i) + X + D, T(j) - X]].map(([a, b]) => { const v = base.slice(); v[vi] = a; v[vj] = b; return v; });
+  const pa = pay.slice(0, al.length), [ef, el, ew] = st3.map(v => icmEq(v, pa)[vi]), [cf, cl, cw] = st3.map(v => v[vi]);
+  const need = ew > el ? (ef - el) / (ew - el) : 1, chip = cw > cl ? (cf - cl) / (cw - cl) : 1;
+  const r = { p: clamp(need - chip, 0, .35), need: clamp(need, 0, 1), chip: clamp(chip, 0, 1) };
+  if (mIcmC.size > 200) mIcmC.clear();
+  mIcmC.set(key, r);
+  return r;
+}
+// во сколько раз сузить круг рук для хода стеком: k — насколько сильно надбавка давит в этой ситуации
+const mIcmK = (ic, k) => ic ? clamp(1 - ic.p * k, .3, 1) : 1;
 // какую долю рук принято открывать первым рейзом с позиции
 // n — сколько игроков сейчас в игре (в Spin & Go после вылета остаются двое: баттон открывает почти всё)
 const RFI = n => ({ UTG: n >= 9 ? .10 : n === 8 ? .12 : .16, 'UTG+1': n === 8 ? .145 : .12, MP: n >= 9 ? .14 : .20, LJ: .17, HJ: .21, CO: .27, BTN: n === 2 ? .8 : n === 3 ? .48 : .44, SB: n === 3 ? .45 : .40, BB: .5 });
@@ -2545,7 +2591,9 @@ function mPol(i) {
   const opp = M.seats.map((_, j) => j).filter(j => j !== i && !M.seats[j].f);
   const eff = Math.min(maxTo, Math.max(...opp.map(j => M.seats[j].st + M.seats[j].bet))) / bb;
   const { add, done } = mBuilder(i);
-  let eq = null;
+  let eq = null, icm = null;
+  // соперник, с которым придётся разыграть стек: самый большой стек из тех, кто ещё в раздаче
+  const bigOpp = () => opp.length ? opp.reduce((a, j) => M.seats[j].st + M.seats[j].inv > M.seats[a].st + M.seats[a].inv ? j : a, opp[0]) : -1;
   if (M.street === 'preflop') {
     const r = mr(s.hole), pos = mPos(i), ro = mRfi(i), pre = M.hist.filter(h => h.s === 'preflop');
     const raises = pre.filter(h => h.t === 'raise'), nR = raises.length;
@@ -2554,8 +2602,9 @@ function mPol(i) {
       const limp = pre.filter(h => h.t === 'call').length;
       if (call === 0) { // большой блайнд, все уравняли
         const f = mSoft(r, .1); add('raise', f, bb * (3.5 + limp)); add('check', 1 - f);
-      } else if (eff <= 14) { // короткий стек: олл-ин или фолд
-        const f = mSoft(r, Math.min(.6, ro * (limp ? .8 : 1.3))); add('raise', f, maxTo); add('fold', 1 - f);
+      } else if (eff <= 14) { // короткий стек: олл-ин или фолд (в турнире у призов — уже)
+        icm = mIcm(i, bigOpp());
+        const f = mSoft(r, Math.min(.6, ro * (limp ? .8 : 1.3)) * mIcmK(icm, 1.6)); add('raise', f, maxTo); add('fold', 1 - f);
       } else if (limp) { // перед нами лимпили: атакуем сильными, догоняем спекулятивными
         const f = mSoft(r, ro * .45); add('raise', f, bb * (3.5 + limp));
         const cl = (1 - f) * mSoft(r, ro * .75); add('call', cl); add('fold', 1 - f - cl);
@@ -2569,12 +2618,14 @@ function mPol(i) {
       let v3 = Math.max(.025, rOp * .2) * k * (pos === 'SB' ? 1.25 : 1) * (cold ? .8 : 1);
       let cTh = (pos === 'BB' ? Math.min(.65, .14 + rOp * 1.1) * (cold ? 1.1 : 1) : pos === 'SB' ? rOp * .3 : rOp * .55) * k * (cold && pos !== 'BB' ? .85 : 1);
       if (M.seats[op].st === 0 || big) { // против олл-ина
-        // в Spin & Go стеки короткие и пушат широко: коллируем по шансам банка
+        // в турнирах стеки короткие и пушат широко: коллируем по шансам банка; у призов колл уже
+        icm = mIcm(i, op);
         const po = call / (pt + call), sr = Math.min(.6, rOp * 1.3);
         const th = M.spin ? clamp(sr * (.5 + (.5 - po) * 2.5), .05, .75) : clamp(.03 + rOp * .25 * (1 - po), .025, .2);
-        const f = mSoft(r, th); add('call', f); add('fold', 1 - f);
+        const f = mSoft(r, th * mIcmK(icm, 2.6)); add('call', f); add('fold', 1 - f);
       } else if (eff <= 22) {
-        const f = mSoft(r, v3 * 2 + .02); add('raise', f, maxTo);
+        icm = mIcm(i, op);
+        const f = mSoft(r, (v3 * 2 + .02) * mIcmK(icm, 2)); add('raise', f, maxTo);
         const cl = (1 - f) * mSoft(r, cTh * .6); add('call', cl); add('fold', 1 - f - cl);
       } else {
         const to3 = ip ? c * 3 : c * 3.6 + cold * c;
@@ -2586,14 +2637,15 @@ function mPol(i) {
       }
     } else if (nR === 2) {
       const mine = raises.some(h => h.p === i), price = call / (maxTo);
-      if (big || eff <= 35) { const th = M.spin ? clamp(.12 + (.5 - call / (pt + call)) * .3, .06, .3) : mine ? .045 : .03; const f = mSoft(r, th); add(big ? 'call' : 'raise', f, maxTo); add('fold', 1 - f); }
+      if (big || eff <= 35) { icm = mIcm(i, raises[1].p); const th = (M.spin ? clamp(.12 + (.5 - call / (pt + call)) * .3, .06, .3) : mine ? .045 : .03) * mIcmK(icm, 2.6); const f = mSoft(r, th); add(big ? 'call' : 'raise', f, maxTo); add('fold', 1 - f); }
       else {
         const f4 = mSoft(r, mine ? .025 : .02, .1); add('raise', f4, c * 2.3);
         const cl = (1 - f4) * (price < .25 ? mSoft(r, mine ? Math.max(.05, mRfi(i) * .3) : .035, .1) : 0); add('call', cl);
         add('fold', 1 - f4 - cl);
       }
     } else {
-      const f = mSoft(r, .02, .1); add(big ? 'call' : 'raise', f, maxTo);
+      icm = mIcm(i, raises[nR - 1].p);
+      const f = mSoft(r, .02 * mIcmK(icm, 2.6), .1); add(big ? 'call' : 'raise', f, maxTo);
       const cl = big ? 0 : (1 - f) * mSoft(r, .04, .1); add('call', cl); add('fold', 1 - f - cl);
     }
   } else {
@@ -2609,7 +2661,10 @@ function mPol(i) {
       else if (e1 > .36) { const f = (aggr && !river ? .25 : .08) * blf; add('raise', f, bet(.33)); add('check', 1 - f); }
       else { const f = (river ? .2 : aggr ? .38 : .15) * blf; add('raise', f, river ? bet(.66) : bet(.33)); add('check', 1 - f); }
     } else {
-      const po = call / (pt + call), margin = river ? 0 : -.04;
+      // в турнире крупный колл рискует вылетом: нужный шанс растёт на надбавку, пропорционально доле стека
+      const bettor = opp.find(j => M.seats[j].bet === c) ?? bigOpp(), commit = clamp(call / Math.max(1, s.st), 0, 1);
+      if (commit >= .25) icm = mIcm(i, bettor);
+      const po = call / (pt + call) + (icm ? icm.p * commit : 0), margin = river ? 0 : -.04;
       if (e1 > .82) { add('raise', .55, c + (pt + call) * .8); add('call', .45); }
       else if (e1 > .62 && eq > po + .2) { add('raise', .15, c + (pt + call) * .8); add('call', .85); }
       else if (eq > po + margin + .06) add('call', 1);
@@ -2618,7 +2673,7 @@ function mPol(i) {
       else add('fold', 1);
     }
   }
-  return { opts: done(), eq };
+  return { opts: done(), eq, icm: icm && icm.p >= .01 ? icm : null };
 }
 // слабый игрок: много рук, много коллов, мало блефа
 function mFish(i) {
@@ -2653,7 +2708,7 @@ function mBotPol(i) {
     if (e) e.f += o.f * k; else m.push({ ...o, f: o.f * k });
   }
   m.sort((a, b) => b.f - a.f);
-  return { opts: m, eq: base.eq };
+  return { opts: m, eq: base.eq, icm: base.icm };
 }
 
 // ---------- Подписи, оценка хода ----------
@@ -2679,7 +2734,7 @@ function mRaiseSizes(i) {
   return sz;
 }
 function mGrade(t, to) {
-  const { opts, eq } = mPol(0), s = M.seats[0];
+  const { opts, eq, icm } = mPol(0), s = M.seats[0];
   const f = opts.filter(o => o.t === t).reduce((a, o) => a + o.f, 0);
   const st = mSt(); st.t++; if (f >= .12) st.g++;
   const call = Math.min(mCur() - s.bet, s.st), mx = s.bet + s.st;
@@ -2687,7 +2742,8 @@ function mGrade(t, to) {
   const base = M.street === 'preflop' ? 0 : mCur();
   const sz = t === 'raise' ? sizeCmp(toC, opts.filter(o => o.t === 'raise').map(o => [o.to, mOptLabel(0, o)]), base, mx) : null;
   const d = { s: M.street, t, lbl: mOptLabel(0, { t, to: toC }), f, top: opts.slice(0, 3).map(o => [mOptLabel(0, o), o.f]), eq, pc: M.street === 'preflop' ? mr(s.hole) : null,
-    need: call > 0 ? call / (mPot() + call) : null, loss: null, hint: !!S.showHint, sz, pos: mPos(0), ko: M.seats.filter((o, j) => j && !o.f).length };
+    need: call > 0 ? call / (mPot() + call) : null, loss: null, hint: !!S.showHint, sz, pos: mPos(0), ko: M.seats.filter((o, j) => j && !o.f).length,
+    icm: icm && icm.p >= .02 ? [Math.round(icm.chip * 100), Math.round(icm.need * 100)] : null };
   if (sz && !sz.ok && f >= .12) mLog(`Размер: у тебя ${d.lbl.toLowerCase()}, стратегия чаще: ${sz.rec.toLowerCase()}.`, 'bad');
   if (f < .12) mLog(`Неточность: стратегия так играет в ${Math.round(f * 100)}% случаев. Чаще всего здесь: ${mOptLabel(0, opts[0]).toLowerCase()} (${Math.round(opts[0].f * 100)}%).`, 'bad');
   M.dec.push(d); M.lastDec = d;
@@ -2819,7 +2875,7 @@ function renderM() {
     const call = mCur() - me.bet, cr = mCanRaise(0), mn = mMinTo(0), mx = me.bet + me.st;
     let def = M.street === 'preflop' ? (mRaisesPre() === 0 ? Math.round(M.bb * 2.5) : mCur() * 3) : Math.round(mCur() + (mPot() + call) * .5);
     def = clamp(def, mn, mx);
-    const hl = pol ? `<div class="hl">Подсказка: ${pol.opts.slice(0, 2).map((o, k) => (k ? '' : '<b>') + mOptLabel(0, o) + ' ' + Math.round(o.f * 100) + '%' + (k ? '' : '</b>')).join(' · ')}</div>` : '';
+    const hl = pol ? `<div class="hl">Подсказка: ${pol.opts.slice(0, 2).map((o, k) => (k ? '' : '<b>') + mOptLabel(0, o) + ' ' + Math.round(o.f * 100) + '%' + (k ? '' : '</b>')).join(' · ')}${pol.icm && pol.icm.p >= .02 ? `<br><span class="mut">Призовые: рисковать стеком стоит с шансом от ${Math.round(pol.icm.need * 100)}%, а не ${Math.round(pol.icm.chip * 100)}%. Вылет сейчас дорогой.</span>` : ''}</div>` : '';
     ctl.innerHTML = `${hl}<div class="row">
       ${call > 0 ? '<button class="big" id="bF">Фолд</button>' : ''}
       <button class="big" id="bC">${call > 0 ? 'Колл ' + Math.min(call, me.st) : 'Чек'}</button>
