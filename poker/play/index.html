@@ -246,6 +246,18 @@ h1{font-size:20px}
 .mb .chip{width:16px;height:16px}
 @media(max-width:600px){.mt{aspect-ratio:10/13;border-width:10px;border-radius:46%/36%}.mt::before{inset:8px}.mmid{width:66%;top:47%}.mmid .cd{--w:clamp(30px,10vw,46px)}.ms .nm{font-size:12px}.ms .ava{width:26px;height:26px;font-size:14px}.mwho{gap:4px;padding:1px 7px 1px 1px}.mmid .res{font-size:15px}.ms .mc{width:23px;height:32px;border-radius:4px}.ms .mc b{font-size:14px}.ms .mc i{font-size:12px}.mbk{width:16px;height:22px}}
 @media(prefers-reduced-motion:no-preference){.ms .mc.fl{animation:fl .45s ease-out backwards}}
+/* телефон: всё для хода на одном экране, без прокрутки (стол подстраивается под высоту экрана) */
+.ctl .seg.tb{display:none}
+@media(max-width:600px){
+header h1{display:none}header{margin-bottom:4px}#info{font-size:12px}
+#scoreBox{padding:5px 8px;margin:0}#scoreBox .stats{display:flex;gap:4px;align-items:center}
+#scoreBox .stats>div{flex:1 1 0;min-width:0}#scoreBox .stats b{font-size:15px}#scoreBox .stats span{font-size:10px;line-height:1.15}
+#scoreBox .pgb{flex:0 0 auto;width:auto;min-height:30px;padding:0 8px;gap:5px}#scoreBox .pgb span{display:none}
+.wrap{gap:6px}
+.mt{aspect-ratio:10/12;width:min(100%,calc((100vh - 318px) * 10 / 12));width:min(100%,calc((100dvh - 318px) * 10 / 12));margin:0 auto 14px}
+.ctl{margin-top:4px;gap:6px}.ctl #amt{display:none}.ctl .hl{font-size:12px}
+.ctl button.big{min-height:48px}.szb button{min-height:38px}
+}
 .why{border-left:3px solid var(--gold);background:rgba(201,164,92,.07);border-radius:6px;padding:8px 12px;margin:10px 0;font-size:15px;line-height:1.45}.why p{margin:4px 0}.why b{color:var(--gold)}
 </style>
 </head>
@@ -578,9 +590,9 @@ function gtoOpts(p, A) {
 let PG = null;
 const PG0 = () => ({ v: 1, h: [], days: {}, les: {} });
 const PGOAL = 25;
-const PGN = { hu: 'Один на один', spin: 'Spin & Go', t4: 'Стол на 4', t6: 'Стол на 6', t8: 'Стол на 8', t9: 'Стол на 9' };
+const PGN = { hu: 'Один на один', spin: 'Spin & Go', t4: 'Стол на 4', t6: 'Стол на 6', t8: 'Стол на 8', t9: 'Стол на 9', tr6: 'Турнир на 6', tr9: 'Турнир на 9' };
 // ориентиры сильных игроков, % : вход в банк, повышение, повторный рейз, до вскрытия
-const PGNORM = { hu: [[65, 85], [45, 70], [12, 25], [32, 46]], spin: [[40, 60], [30, 50], [10, 20], [38, 60]], t4: [[30, 40], [22, 32], [8, 14], [28, 34]], t6: [[22, 29], [17, 24], [7, 11], [25, 31]], t8: [[18, 25], [14, 20], [6, 10], [24, 30]], t9: [[16, 23], [12, 19], [5, 9], [24, 30]] };
+const PGNORM = { hu: [[65, 85], [45, 70], [12, 25], [32, 46]], spin: [[40, 60], [30, 50], [10, 20], [38, 60]], t4: [[30, 40], [22, 32], [8, 14], [28, 34]], t6: [[22, 29], [17, 24], [7, 11], [25, 31]], t8: [[18, 25], [14, 20], [6, 10], [24, 30]], t9: [[16, 23], [12, 19], [5, 9], [24, 30]], tr6: [[20, 27], [16, 23], [6, 10], [26, 33]], tr9: [[15, 22], [12, 18], [5, 9], [26, 33]] };
 function pgDay(t) { const d = t ? new Date(t) : new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function loadPg() { PG = PG0(); if (!DOM) return; try { const v = JSON.parse(localStorage.getItem('poker-prog-v1') || 'null'); if (v && Array.isArray(v.h) && v.days) PG = Object.assign(PG0(), v); } catch (e) {} }
 function savePg() { if (!DOM) return; try { localStorage.setItem('poker-prog-v1', JSON.stringify(PG)); } catch (e) {} }
@@ -1555,7 +1567,7 @@ function musUi() {
 function render() {
   if (!DOM) return;
   document.querySelector('.tbl').hidden = TB > 2; $('mt').hidden = TB < 3;
-  $('tblBox').innerHTML = tblSeg() + `<p class="mut" style="margin:8px 0 0">${TB === 3 ? `Spin & Go: трое по ${SPN0} фишек (25 блайндов), блайнды растут каждые ${SPH} раздач, играем до одного победителя. Здесь решают олл-ины и короткий стек.` : TB > 2 ? 'Кеш-стол на ' + TB + ': стеки по 100 блайндов, позиции подписаны у мест. Таблицы солвера, утечки и тренажёр пока для игры один на один.' : 'Один на один: до флопа соперник играет по точным таблицам солвера.'}</p>`
+  $('tblBox').innerHTML = tblSeg() + `<p class="mut" style="margin:8px 0 0">${TB === 3 ? `Spin & Go: трое по ${SPN0} фишек (25 блайндов), блайнды растут каждые ${SPH} раздач, играем до одного победителя. Здесь решают олл-ины и короткий стек.` : TB > 10 ? `Турнир на ${TB - 10}: у всех по ${TRN0} фишек (75 блайндов), блайнды растут каждые ${TRH} раздач, выбывшие не возвращаются, играем до одного победителя. Призовые места: ${TB === 19 ? 'первые три' : 'первые два'}.` : TB > 2 ? 'Кеш-стол на ' + TB + ': стеки по 100 блайндов, позиции подписаны у мест. Таблицы солвера, утечки и тренажёр пока для игры один на один.' : 'Один на один: до флопа соперник играет по точным таблицам солвера.'}</p>`
     + `<p class="mut" style="margin:12px 0 6px">Скорость соперников</p><div class="seg" role="group" aria-label="Скорость соперников"><button data-spd="0" aria-pressed="${!SPD}">Обычно</button><button data-spd="1" aria-pressed="${!!SPD}">Быстро</button></div>`
     ;
   $('autoNx').checked = AUTONX; $('autoPk').checked = AUTOPK; $('autoRab').checked = AUTORAB;
@@ -2239,9 +2251,17 @@ let M = null;            // состояние стола на нескольк�
 const MN0 = 2000;        // стек: 100 больших блайндов
 const BOTN = ['Алекс', 'Марта', 'Виктор', 'Лео', 'Нина', 'Борис', 'Ира', 'Феликс', 'Сара', 'Глеб', 'Вера', 'Марк', 'Тина', 'Олег', 'Роза', 'Ян', 'Дина', 'Карл'];
 // ранние позиции по размеру стола (дальше всегда CO, баттон, блайнды)
-const POSE = { 3: [], 4: ['CO'], 6: ['UTG', 'MP', 'CO'], 8: ['UTG', 'UTG+1', 'LJ', 'HJ', 'CO'], 9: ['UTG', 'UTG+1', 'MP', 'LJ', 'HJ', 'CO'] };
+const POSE = { 3: [], 4: ['CO'], 5: ['HJ', 'CO'], 7: ['UTG', 'LJ', 'HJ', 'CO'], 6: ['UTG', 'MP', 'CO'], 8: ['UTG', 'UTG+1', 'LJ', 'HJ', 'CO'], 9: ['UTG', 'UTG+1', 'MP', 'LJ', 'HJ', 'CO'] };
 // Spin & Go: трое по 500 фишек, блайнды растут каждые SPH раздач, играем до одного победителя
-const SPN0 = 500, SPH = 6, SPL = [[10, 20], [15, 30], [20, 40], [25, 50], [30, 60], [40, 80], [50, 100], [60, 120], [80, 160], [100, 200], [150, 300], [200, 400]];
+const SPN0 = 500, SPH = 6, SPL = [[10, 20], [15, 30], [20, 40], [25, 50], [30, 60], [40, 80], [50, 100], [60, 120], [80, 160], [100, 200], [150, 300], [200, 400], [300, 600], [400, 800], [500, 1000], [600, 1200], [800, 1600], [1000, 2000]];
+// турниры на 6 и на 9: код стола 16 и 19, у всех по TRN0 фишек, блайнды растут каждые TRH раздач
+const TRN0 = 1500, TRH = 8;
+const tbN = t => t > 10 ? t - 10 : t;              // сколько мест за столом
+const tbTour = t => t === 3 || t > 10;             // турнир: выбывшие не возвращаются
+const mTb = () => M.tb || M.n;                     // код стола текущей игры (старые сохранения без tb)
+const mLvlH = () => M.n === 3 ? SPH : TRH;         // раздач на уровень блайндов
+const mPgKey = () => M.n === 3 && M.spin ? 'spin' : (M.spin ? 'tr' : 't') + M.n;
+const mTitle = () => M.n === 3 ? 'Spin & Go' : 'Турнир на ' + M.n;
 // какую долю рук принято открывать первым рейзом с позиции
 // n — сколько игроков сейчас в игре (в Spin & Go после вылета остаются двое: баттон открывает почти всё)
 const RFI = n => ({ UTG: n >= 9 ? .10 : n === 8 ? .12 : .16, 'UTG+1': n === 8 ? .145 : .12, MP: n >= 9 ? .14 : .20, LJ: .17, HJ: .21, CO: .27, BTN: n === 2 ? .8 : n === 3 ? .48 : .44, SB: n === 3 ? .45 : .40, BB: .5 });
@@ -2256,7 +2276,7 @@ function mPos(i) {
   return k === 0 ? 'BTN' : k === 1 ? 'SB' : k === 2 ? 'BB' : POSE[n][k - 3];
 }
 const mRfi = i => RFI(mOrder().length)[mPos(i)];
-const TBS = [2, 3, 4, 6, 8, 9];
+const TBS = [2, 3, 4, 6, 8, 9, 16, 19];
 function tblSaved() { if (!DOM) return 2; try { const v = +localStorage.getItem('poker-table'); return TBS.includes(v) ? v : 2; } catch (e) { return 2; } }
 
 // стиль соперника: доля «слабой игры» (0 — сильный, .35 — любитель, .75 — новичок) от выбранного уровня
@@ -2266,18 +2286,18 @@ function mBot(used, st = MN0) {
   const free = BOTN.filter(x => !used.includes(x));
   return { nm: pick(free.length ? free : BOTN), st, w: mStyleW() };
 }
-function mNew(n, keep) {
-  const spin = n === 3, st0 = spin ? SPN0 : MN0;
+function mNew(tb, keep) {
+  const n = tbN(tb), spin = tbTour(tb), st0 = tb === 3 ? SPN0 : spin ? TRN0 : MN0;
   const seats = [{ nm: 'Ты', st: st0, w: 0 }];
   for (let i = 1; i < n; i++) seats.push(mBot(seats.map(s => s.nm), st0));
   for (const s of seats) Object.assign(s, { hole: [], bet: 0, inv: 0, f: false, ac: false, ro: true, rng: 1, out: false });
   M = {
-    n, spin, seats, btn: Math.floor(Math.random() * n), handNo: 0, sb: 10, bb: 20, board: [], deck: [], pot: 0,
+    tb, n, spin, seats, btn: Math.floor(Math.random() * n), handNo: 0, sb: 10, bb: 20, board: [], deck: [], pot: 0,
     street: 'idle', toAct: -1, lastRaise: 20, phase: 'between', log: [], hist: [], result: '', wins: [], winCards: [],
     reveal: false, dec: [], lastDec: null, st0, stats: keep?.stats || {}
   };
 }
-const mSt = () => (M.stats[M.n] = M.stats[M.n] || { h: 0, nb: 0, g: 0, t: 0, rb: 0 });
+const mSt = () => (M.stats[mTb()] = M.stats[mTb()] || { h: 0, nb: 0, g: 0, t: 0, rb: 0 });
 const mCur = () => Math.max(...M.seats.map(s => s.bet));
 const mPot = () => M.pot + M.seats.reduce((a, s) => a + s.bet, 0);
 const mRaisesPre = () => M.hist.filter(h => h.s === 'preflop' && h.t === 'raise').length;
@@ -2298,10 +2318,10 @@ function mStartHand() {
   if (M.seats[0].st <= 0) return;
   let lvlMsg = '';
   if (M.spin) {
-    // Spin & Go: выбывшие не возвращаются, блайнды растут по уровням
+    // турнир (Spin & Go и на 6/9): выбывшие не возвращаются, блайнды растут по уровням
     for (const s of M.seats) s.out = s.st <= 0;
     if (M.seats.filter(s => !s.out).length < 2) return;
-    const L = SPL[Math.min(SPL.length - 1, Math.floor(M.handNo / SPH))];
+    const L = SPL[Math.min(SPL.length - 1, Math.floor(M.handNo / mLvlH()))];
     if (L[1] !== M.bb && M.handNo) lvlMsg = `Блайнды выросли: ${L[0]}/${L[1]}.`;
     M.sb = L[0]; M.bb = L[1];
   } else {
@@ -2437,17 +2457,17 @@ function mEndHand(msg) {
   if (AUTORAB && !TEST && M.board.length < 5) M.rab = rabbit(M.deck, M.board.length);
   const st = mSt(), net = M.seats[0].st - M.st0;
   st.h++; st.nb += net / M.bb;
-  pgHand(M.spin ? 'spin' : 't' + M.n, M.hist, M.board, M.seats.filter(x => !x.f).length > 1 && !M.seats[0].f, (M.wins || []).includes(0), net / M.bb);
+  pgHand(mPgKey(), M.hist, M.board, M.seats.filter(x => !x.f).length > 1 && !M.seats[0].f, (M.wins || []).includes(0), net / M.bb);
   if (M.spin) {
     const alive = M.seats.filter(s => s.st > 0).length;
     M.seats.forEach((s, j) => { if (j && !s.out && s.st <= 0) { s.out = true; mLog(`${s.nm} выбывает.`); M.result += ` ${s.nm} выбывает.`; } });
-    if (M.seats[0].st <= 0) { st.tp = (st.tp || 0) + 1; M.phase = 'bust'; M.result += ` Ты выбыл: ${alive + 1}-е место.`; }
+    if (M.seats[0].st <= 0) { st.tp = (st.tp || 0) + 1; M.phase = 'bust'; M.result += ` Ты выбыл: ${alive + 1}-е место` + (M.n > 3 && alive + 1 <= (M.n >= 9 ? 3 : 2) ? ', это призовое место!' : '.'); }
     else if (alive === 1) { st.tp = (st.tp || 0) + 1; st.tw = (st.tw || 0) + 1; M.phase = 'bust'; M.result += ' Победа в турнире: все фишки твои!'; }
   } else if (M.seats[0].st <= 0) { M.phase = 'bust'; M.result += ' Фишки закончились: можно докупить ещё 100 блайндов.'; }
   mCommit();
 }
 function mRebuy() {
-  if (M && M.spin && M.phase === 'bust') { mNew(3, M); mLog('Новый Spin & Go: по 500 фишек.'); return mCommit(); }
+  if (M && M.spin && M.phase === 'bust') { mNew(mTb(), M); mLog(`Новый ${M.n === 3 ? 'Spin & Go' : 'турнир на ' + M.n}: по ${M.st0} фишек.`); return mCommit(); }
   if (!M || M.seats[0].st > 0) return; M.seats[0].st = MN0; mSt().rb++; M.phase = 'between'; M.result = ''; mLog('Докупил 100 блайндов.'); mCommit(); }
 
 // ---------- Как соперники видят диапазоны ----------
@@ -2707,7 +2727,7 @@ function setTable(n) {
   n = TBS.includes(+n) ? +n : 2;
   TB = n;
   try { DOM && localStorage.setItem('poker-table', String(n)); } catch (e) {}
-  if (n > 2 && (!M || M.n !== n)) { mNew(n, M); mSave(); }
+  if (n > 2 && (!M || mTb() !== n)) { mNew(n, M); mSave(); }
   if (!TEST) {
     render();
     if (n > 2 && M.phase === 'runout') mRunout();
@@ -2715,7 +2735,7 @@ function setTable(n) {
     else if (n === 2 && S.phase === 'bet' && S.toAct === 1) aiTurn();
   }
 }
-const tblSeg = () => `<div class="seg tb" role="group" aria-label="Размер стола">${[[2, '1 на 1'], [3, 'Spin & Go'], [4, 'На 4'], [6, 'На 6'], [8, 'На 8'], [9, 'На 9']].map(([v, l]) => `<button data-tn="${v}" aria-pressed="${TB === v}">${l}</button>`).join('')}</div>`;
+const tblSeg = () => `<div class="seg tb" role="group" aria-label="Размер стола">${[[2, '1 на 1'], [3, 'Spin & Go'], [4, 'На 4'], [6, 'На 6'], [8, 'На 8'], [9, 'На 9'], [16, 'Турнир 6'], [19, 'Турнир 9']].map(([v, l]) => `<button data-tn="${v}" aria-pressed="${TB === v}">${l}</button>`).join('')}</div>`;
 
 // ---------- Отрисовка стола ----------
 const mCard = (c, cls, mk) => `<div class="cd ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : ''} ${cls || ''}${mk || ''}"><span class="k">${RK[c >> 2]}<small>${SU[c & 3]}</small></span><i>${SU[c & 3]}</i></div>`;
@@ -2754,7 +2774,7 @@ function renderM() {
   mSounds(inHand);
   const fresh = M.handNo !== mLastHand, flip = M.reveal && mLastRev !== M.handNo;
   $('hintBox').querySelector('h2').textContent = 'Подсказка';
-  $('info').textContent = M.spin ? `Spin & Go · уровень ${Math.min(SPL.length, Math.floor(Math.max(0, M.handNo - 1) / SPH) + 1)} · блайнды ${M.sb}/${M.bb}` + (M.handNo ? ` · раздача ${M.handNo}` : ` · по ${SPN0} фишек`)
+  $('info').textContent = M.spin ? `${mTitle()} · уровень ${Math.min(SPL.length, Math.floor(Math.max(0, M.handNo - 1) / mLvlH()) + 1)} · блайнды ${M.sb}/${M.bb}` + (M.handNo ? (M.n > 3 ? ` · в игре ${M.seats.filter(s => !s.out).length} из ${M.n}` : ` · раздача ${M.handNo}`) : ` · по ${M.st0} фишек`)
     : `Стол на ${M.n}` + (M.handNo ? ` · раздача ${M.handNo} · блайнды ${M.sb}/${M.bb}` : ' · стеки по 100 блайндов');
   let h = '';
   // твоя комбинация пишется под твоими картами, итог раздачи — в середине стола
@@ -2813,7 +2833,7 @@ function renderM() {
   else {
     const canRab = M.handNo && M.board.length < 5 && !M.rab, rb = exRow((canRab ? '<button id="bRh">Докрутить стол</button>' : '') + (M.handNo && !M.peek ? '<button id="bPk">Показать карты</button>' : ''));
     const rt = M.rab ? rabTxt(M.seats[0].hole, M.board, M.rab) : '';
-    if (M.phase === 'bust') ctl.innerHTML = rt + `<div class="row"><button class="big hot" id="bRb">${M.spin ? 'Новый Spin & Go' : 'Докупить 100 блайндов'}</button></div>${rb}` + tblSeg();
+    if (M.phase === 'bust') ctl.innerHTML = rt + `<div class="row"><button class="big hot" id="bRb">${M.spin ? (M.n === 3 ? 'Новый Spin & Go' : 'Новый турнир на ' + M.n) : 'Докупить 100 блайндов'}</button></div>${rb}` + tblSeg();
     else ctl.innerHTML = rt + `<div class="row"><button class="big hot${M.handNo ? '' : ' pulse'}" id="bD">${M.handNo ? 'Следующая раздача' : 'Раздать'}</button></div>${rb}${M.handNo ? '' : tblSeg() + lvlSeg()}`;
   }
 
@@ -2842,7 +2862,7 @@ function renderM() {
 
   // счёт, журнал, настройки
   const st = mSt(), acc = st.t ? Math.round(st.g / st.t * 100) + '%' : '—', nb = Math.round(st.nb * 10) / 10;
-  $('stats').innerHTML = `<div><b>${st.h}</b><span>раздач ${M.spin ? 'в Spin & Go' : 'за столом на ' + M.n}</span></div>` + (M.spin ? `<div><b>${st.tw || 0} из ${st.tp || 0}</b><span>турниров выиграно</span></div>` : `<div><b>${nb > 0 ? '+' : ''}${fmtBB(nb)}</b><span>ББ итог${st.h >= 20 ? ` · ${fmtBB(Math.round(st.nb / st.h * 1000) / 10)} на 100` : ''}</span></div>`) + `<div><b>${acc}</b><span>ходов по стратегии</span></div>` + pgBadge();
+  $('stats').innerHTML = `<div><b>${st.h}</b><span>раздач ${M.spin ? (M.n === 3 ? 'в Spin & Go' : 'в турнирах на ' + M.n) : 'за столом на ' + M.n}</span></div>` + (M.spin ? `<div><b>${st.tw || 0} из ${st.tp || 0}</b><span>турниров выиграно</span></div>` : `<div><b>${nb > 0 ? '+' : ''}${fmtBB(nb)}</b><span>ББ итог${st.h >= 20 ? ` · ${fmtBB(Math.round(st.nb / st.h * 1000) / 10)} на 100` : ''}</span></div>`) + `<div><b>${acc}</b><span>ходов по стратегии</span></div>` + pgBadge();
   const ol = $('log'); ol.innerHTML = '';
   if (!M.log.length) ol.innerHTML = '<li class="mut" style="list-style:none;margin-left:-20px">Здесь будет каждый ход раздачи и оценка твоих решений.</li>';
   for (const l of M.log) { const li = document.createElement('li'); if (typeof l === 'object') { li.textContent = l.t; li.className = l.c; } else li.textContent = l; ol.appendChild(li); }
@@ -2884,7 +2904,7 @@ function start(d) {
   loadHist();
   TB = tblSaved(); prefLoad();
   if (DOM) { try { const m = JSON.parse(localStorage.getItem('poker-multi-v1') || 'null'); if (m && m.seats && m.seats.length === m.n) M = m; } catch (e) {} }
-  if (TB > 2 && (!M || M.n !== TB)) mNew(TB, M);
+  if (TB > 2 && (!M || mTb() !== TB)) mNew(TB, M);
   if (!DOM) return;
   trk('open', (/; wv\)/.test(navigator.userAgent) ? 'apk' : matchMedia('(display-mode: standalone)').matches ? 'pwa' : 'web') + '.' + TB);
   const ctl = $('ctl');
@@ -2954,7 +2974,7 @@ function start(d) {
     if (e.target.id === 'sheet') return closeSheet();
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     const top = () => { $('sheet').querySelector('.sh-in').scrollTop = 0; };
-    if (b.dataset.tab) { trk('tab', b.dataset.tab); SH.view = b.dataset.tab; SH.msg = ''; if (b.dataset.tab === 'prog') SH.pmDef = TB === 2 ? 'hu' : M && M.spin ? 'spin' : 't' + TB; renderSheet(); }
+    if (b.dataset.tab) { trk('tab', b.dataset.tab); SH.view = b.dataset.tab; SH.msg = ''; if (b.dataset.tab === 'prog') SH.pmDef = TB === 2 ? 'hu' : M ? mPgKey() : 't' + TB; renderSheet(); }
     else if (b.dataset.pm) { SH.pm = b.dataset.pm; renderSheet(); }
     else if (b.dataset.ls != null) { SH.view = 'lesson'; SH.li = +b.dataset.ls; SH.la = []; renderSheet(); top(); }
     else if (b.dataset.lq) { const [k, j] = b.dataset.lq.split(':').map(Number); lessonAnswer(k, j); renderSheet(); }
@@ -2988,7 +3008,7 @@ function start(d) {
   $('musV').addEventListener('input', e => { Music.setVol(+e.target.value); if (!Music.on) { Music.set(true); musUi(); } });
   $('snd').addEventListener('click', () => { Snd.set(!Snd.on); render(); if (Snd.on) Snd.chips(2, .05); });
   ctl.addEventListener('input', e => { if (e.target.id === 'amt') (TB > 2 ? mSetRaiseLabel : setRaiseLabel)(); });
-  $('stats').addEventListener('click', e => { if (e.target.closest('[data-pg]')) { openSheet('prog'); SH.pmDef = TB === 2 ? 'hu' : M && M.spin ? 'spin' : 't' + TB; renderSheet(); } });
+  $('stats').addEventListener('click', e => { if (e.target.closest('[data-pg]')) { openSheet('prog'); SH.pmDef = TB === 2 ? 'hu' : M ? mPgKey() : 't' + TB; renderSheet(); } });
   $('bReset').addEventListener('click', () => { newGame(S); save(); render(); });
   $('bWipe').addEventListener('click', () => { if (confirm('Обнулить всю статистику? Сотрутся счёт, партии, точность ходов, история раздач, прогресс, уроки, тренажёр и то, что солвер заметил в твоей игре. Вернуть будет нельзя.')) { resetStats(); render(); } });
   $('hintOn').addEventListener('change', e => { S.showHint = e.target.checked; save(); render(); });
