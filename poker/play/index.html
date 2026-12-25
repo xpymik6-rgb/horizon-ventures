@@ -26,7 +26,7 @@
 html,body{margin:0}
 body{background:radial-gradient(ellipse 120% 70% at 50% 0,#17130e,var(--bg) 70%) fixed;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:lining-nums tabular-nums}
 body::after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 35%,transparent 55%,#0009 100%);z-index:-1}
-.app{max-width:1240px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,3vw,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,3vw,env(safe-area-inset-left))}
+.app{max-width:1800px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,3vw,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,3vw,env(safe-area-inset-left))}
 .top{margin-left:auto;display:flex;gap:8px;align-items:center}.top a{color:var(--cream);font-weight:600;min-height:44px;display:inline-flex;align-items:center;padding:0 6px}
 [data-install][hidden]{display:none}
 .lnkm{display:none;margin:10px 0 0}.lnkm a{color:var(--cream)}
@@ -38,8 +38,31 @@ h1{font-family:var(--serif);font-size:clamp(28px,4.2vw,44px);line-height:1.05;ma
 .snd{width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;align-self:center}
 .snd[aria-pressed="false"]#mus{opacity:.55}#mus[aria-pressed="true"]{color:var(--gold);border-color:#c9a45c66}
 .snd .x{display:none}.snd[aria-pressed="false"] .x{display:inline}.snd[aria-pressed="false"] .w{display:none}.snd[aria-pressed="false"]{opacity:.6}
-.wrap{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
-@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto 1fr;grid-template-areas:"m l" "m r";gap:14px 18px;align-items:start}
+main{grid-area:m;width:100%;justify-self:center}.lft{grid-area:l}.rgt{grid-area:r}
+/* стол не выше экрана: ширина стола ограничена высотой окна, чтобы кнопки хода были видны без прокрутки */
+@media(min-width:901px){main{max-width:max(560px,calc((100vh - 250px) * 1.6))}}
+/* широкий экран: три колонки — счёт и уровень слева, стол по центру, подсказка справа */
+@media(min-width:1500px){.wrap{grid-template-columns:270px minmax(0,1fr) 360px;grid-template-rows:auto;grid-template-areas:"l m r"}}
+/* телефон и планшет: счёт над столом, уровень и подсказка под кнопками */
+@media(max-width:900px){.wrap{display:flex;flex-direction:column}.wrap>.lft{display:contents}#scoreBox{order:0}main{order:1}#lvlWrap{order:2}.rgt{order:3}}
+.lft{display:flex;flex-direction:column;gap:14px}
+/* рычажок уровня */
+.lever{--kc:#e3c47f;padding:4px 2px 0}.lever[data-k="0"]{--kc:#c08457}.lever[data-k="1"]{--kc:#cfd2d8}
+.lv-tr{position:relative;height:30px;margin:0 16px;cursor:pointer;touch-action:none}
+.lv-tr::before{content:'';position:absolute;left:0;right:0;top:50%;height:8px;transform:translateY(-50%);border-radius:5px;background:linear-gradient(90deg,#c08457,#cfd2d8 50%,#e3c47f);opacity:.35;box-shadow:inset 0 1px 3px #000c}
+.lv-tr::after{content:'';position:absolute;left:0;top:50%;height:8px;width:var(--p);transform:translateY(-50%);border-radius:5px;background:var(--kc);opacity:.8}
+.lv-k{position:absolute;top:50%;left:var(--p);width:28px;height:28px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,transparent 45%),var(--kc);border:3px dashed #0007;box-shadow:0 0 0 2px var(--kc),0 4px 12px #000c;transition:left .25s ease,background .25s}
+.lever.drag .lv-k{transition:none}
+.lv-lb{display:flex;justify-content:space-between;margin-top:6px}.lv-lb button{background:none;border:0;box-shadow:none;min-height:36px;padding:0 4px;font-size:14px;color:var(--mut);font-weight:600}.lv-lb button[aria-pressed="true"]{color:var(--kc)}
+/* панель настроек выезжает справа, на телефоне на весь экран */
+.setp{position:fixed;inset:0;z-index:60;background:#000a;display:flex;justify-content:flex-end}.setp[hidden]{display:none}
+.set-in{width:min(420px,100%);height:100%;overflow:auto;background:var(--bg,#0b0a08);border-left:1px solid var(--line);padding:max(14px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;animation:sin .22s ease-out}
+@keyframes sin{from{transform:translateX(40px);opacity:0}}
+.set-top{display:flex;align-items:center;justify-content:space-between}.set-top h2{margin:0;font-family:var(--serif);font-size:24px;color:var(--gold);font-weight:600}
+.set-in .opt2{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
+@media(max-width:900px){.set-in{width:100%;border-left:0}#scoreBox{padding:8px 10px}#scoreBox h2{display:none}#scoreBox .stats b{font-size:19px}#scoreBox .stats span{font-size:11.5px;line-height:1.2;display:block}#scoreBox .pgb{min-height:32px}}
+@media(max-width:600px){#gridB{display:none}}
 .tbl{position:relative;border:clamp(12px,1.8vw,18px) solid var(--rail);border-radius:46%/42%;background:radial-gradient(ellipse 60% 45% at 50% 38%,#ffe9b81c,transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at 50% 42%,var(--felt1),var(--felt2) 78%);box-shadow:inset 0 0 0 1px #c9a45c66,inset 0 0 40px #000a,0 0 0 1px #2e2219,0 0 0 2px #c9a45c40,0 2px 0 3px #0a0705,0 24px 60px #000d;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:10px;padding:clamp(18px,3vw,30px) 12px;min-height:420px}
 .tbl::before{content:'';position:absolute;inset:12px;border-radius:inherit;border:1px solid #c9a45c3a;pointer-events:none}
 .seat{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
@@ -205,12 +228,18 @@ h1{font-size:20px}
 .pz{font-size:10.5px;font-weight:600;letter-spacing:.04em;color:var(--cream);background:#0a0907cc;border:1px solid #c9a45c50;border-radius:6px;padding:1px 4px;line-height:1.3}
 .ms .dl{width:20px;height:20px;font-size:11px}
 .mcs{display:flex;gap:3px;align-items:center;min-height:4px}
+/* последнее действие игрока: табличка снаружи места, чтобы не закрывать фишки */
+.mla{position:absolute;left:50%;top:100%;transform:translate(-50%,3px);white-space:nowrap;font-size:12px;font-weight:700;line-height:1;padding:4px 8px;border-radius:999px;background:#0a0907ee;border:1px solid #c9a45c55;color:var(--cream);box-shadow:0 3px 8px #000a;pointer-events:none;animation:mla .25s ease-out}
+.mla.up{top:auto;bottom:100%;transform:translate(-50%,-3px)}.mla.me{left:100%;top:auto;bottom:0;transform:translate(8px,-4px)}
+.mla.f{color:#a39a88;border-color:#ffffff22}.mla.c{color:#9fe0b0;border-color:#8fcf9f66}.mla.r{color:#1a1208;background:linear-gradient(180deg,#e8c57a,#c9a45c);border-color:#e8cf94}
+
+@keyframes mla{from{opacity:0}}
 /* комбинация под твоими картами; место держим всегда, чтобы карты не прыгали на флопе */
 .mhn{height:20px;line-height:20px;font-size:13px;color:var(--cream);white-space:nowrap;padding:0 9px;border-radius:999px;background:#0a0907cc}.mhn:empty{background:none}
 .mbk{display:block;width:22px;height:30px;border-radius:3px;background:linear-gradient(160deg,#5a1520,#3a0c13);box-shadow:inset 0 0 0 1.5px #c9a45c99,0 2px 4px #0008}
 /* открытые карты соперника на вскрытии: маленькие настоящие карты, значение сверху, масть снизу */.ms .mc{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:34px;height:47px;padding:0;margin:0;border-radius:5px;background:linear-gradient(170deg,#fffaf0,#efe4cc);box-shadow:inset 0 0 0 1px #c9a45c80,0 3px 8px #000a;line-height:1}.ms .mc b{font-size:19px;font-weight:700}.ms .mc i{font-style:normal;font-size:18px;margin-top:1px}
 .ms.me .cd{--w:clamp(44px,5.2vw,60px)}
-.ms.f{opacity:.42}.ms.f .mwho{box-shadow:none}
+.ms.f>*:not(.mla){opacity:.42}.ms.f .mwho{box-shadow:none}
 .ms.act .mwho{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 18px #c9a45c77}
 .ms.win .mwho{border-color:#8fcf9f;box-shadow:0 0 0 2px #8fcf9f,0 0 18px #8fcf9f55}
 .mb{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:4px;color:var(--cream);font-weight:600;font-size:13px;z-index:1;background:#0a0907b0;border-radius:999px;padding:1px 7px 1px 2px}
@@ -222,8 +251,18 @@ h1{font-size:20px}
 </head>
 <body>
 <div class="app">
-<header><h1>Покер с солвером</h1><div id="info">Техасский холдем один на один</div><div class="top"><button data-install hidden>Установить</button><a href="/poker/">О приложении</a><button id="ckB" class="hb ck" aria-label="Проверь себя: 5 решений"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="t">Проверь себя: 5 решений</span><span class="t2">Проверь себя</span></button><button id="histB" class="hb" aria-label="История раздач и разбор"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="t">История</span></button><button id="gridB" class="hb" aria-label="Таблицы солвера и тренажёр"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="currentColor" opacity=".9"/></svg><span class="t">Таблицы</span></button><button id="mus" class="snd" aria-pressed="false" aria-label="Фоновая музыка" title="Музыка"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.6" fill="currentColor"/></svg></button><button id="snd" class="snd" aria-pressed="true" aria-label="Звук" title="Звук"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="x" d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></header>
+<header><h1>Покер с солвером</h1><div id="info">Техасский холдем один на один</div><div class="top"><button data-install hidden>Установить</button><a href="/poker/">О приложении</a><button id="ckB" class="hb ck" aria-label="Проверь себя: 5 решений"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="t">Проверь себя: 5 решений</span><span class="t2">Проверь себя</span></button><button id="histB" class="hb" aria-label="История раздач и разбор"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="t">История</span></button><button id="gridB" class="hb" aria-label="Таблицы солвера и тренажёр"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="currentColor" opacity=".9"/></svg><span class="t">Таблицы</span></button><button id="setB" class="hb" aria-label="Настройки игры"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.2 4.7l1.6 1.3-1.8 3.1-2-.6a7.6 7.6 0 0 1-1.7 1l-.4 2h-3.6l-.4-2a7.6 7.6 0 0 1-1.7-1l-2 .6-1.8-3.1 1.6-1.3a7.8 7.8 0 0 1 0-2.4L2.2 9.5 4 6.4l2 .6a7.6 7.6 0 0 1 1.7-1l.4-2h3.6l.4 2a7.6 7.6 0 0 1 1.7 1l2-.6 1.8 3.1-1.6 1.3a7.8 7.8 0 0 1 0 2.4z" fill="currentColor"/></svg><span class="t">Настройки</span></button><button id="mus" class="snd" aria-pressed="false" aria-label="Фоновая музыка" title="Музыка"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.6" fill="currentColor"/></svg></button><button id="snd" class="snd" aria-pressed="true" aria-label="Звук" title="Звук"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="x" d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></header>
 <div class="wrap">
+<aside class="lft">
+  <div class="box" id="scoreBox">
+    <h2>Счёт</h2>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="box" id="lvlWrap">
+    <h2>Соперник</h2>
+    <div id="lvlBox"></div>
+  </div>
+</aside>
 <main>
 <section class="tbl" aria-label="Стол">
   <div class="seat">
@@ -250,30 +289,11 @@ h1{font-size:20px}
 </section>
 <section class="ctl" id="ctl" aria-live="polite"></section>
 </main>
-<aside>
+<aside class="rgt">
   <div class="box" id="hintBox">
     <h2>Подсказка солвера</h2>
     <label class="ck"><input type="checkbox" id="hintOn"> Показывать на каждом моём ходе</label>
     <div id="hint" class="mut">Подсказка появится, когда будет твой ход.</div>
-  </div>
-  <div class="box" id="musBox">
-    <h2>Музыка</h2>
-    <div class="mrow"><button id="musT" aria-pressed="false">Включить</button><input type="range" id="musV" min="0.05" max="1" step="0.05" aria-label="Громкость музыки"></div>
-    <p class="mut" style="margin:8px 0 0">Спокойный лаунж-джаз: электропиано, контрабас, щётки, иногда вибрафон. Сочиняется на ходу, каждый раз немного по-новому.</p>
-  </div>
-  <div class="box">
-    <h2>Стол</h2>
-    <div id="tblBox"></div>
-  </div>
-  <div class="box">
-    <h2>Соперник</h2>
-    <div id="lvlBox"></div>
-  </div>
-  <div class="box">
-    <h2>Счёт</h2>
-    <div class="stats" id="stats"></div>
-    <div class="row" style="margin-top:10px"><button id="bReset">Начать партию заново</button><button id="bWipe">Обнулить статистику</button></div>
-    <p class="mut lnkm"><a href="/poker/">О приложении и установке</a></p>
   </div>
   <div class="box">
     <h2>Эта раздача</h2>
@@ -303,6 +323,29 @@ h1{font-size:20px}
     </details>
   </div>
 </aside>
+</div>
+<div class="setp" id="setP" hidden>
+ <div class="set-in" role="dialog" aria-modal="true" aria-label="Настройки игры">
+  <div class="set-top"><h2>Настройки игры</h2><button class="shx" id="setX" aria-label="Закрыть">✕</button></div>
+  <div class="box">
+    <h2>Стол</h2>
+    <div id="tblBox"></div>
+  </div>
+  <div class="box">
+    <h2>После раздачи</h2>
+    <label class="opt2"><input type="checkbox" id="autoPk"> Всегда показывать карты соперников</label>
+    <label class="opt2"><input type="checkbox" id="autoRab"> Всегда докручивать стол до ривера</label>
+    <label class="opt2"><input type="checkbox" id="autoNx"> <span>После моего фолда сразу следующая раздача <span class="mut">(столы на 3–9)</span></span></label>
+  </div>
+  <div class="box" id="musBox">
+    <h2>Музыка</h2>
+    <div class="mrow"><button id="musT" aria-pressed="false">Включить</button><input type="range" id="musV" min="0.05" max="1" step="0.05" aria-label="Громкость музыки"></div>
+    <p class="mut" style="margin:8px 0 0">Спокойный лаунж-джаз: электропиано, контрабас, щётки, иногда вибрафон. Сочиняется на ходу, каждый раз немного по-новому.</p>
+  </div>
+  <div class="box">
+    <h2>Партия и статистика</h2><div class="row"><button id="bReset">Начать партию заново</button><button id="bWipe">Обнулить статистику</button></div>
+    <p class="mut lnkm"><a href="/poker/">О приложении и установке</a></p></div>
+ </div>
 </div>
 </div>
 <div id="sheet" class="sheet" hidden><div class="sh-in" role="dialog" aria-modal="true" aria-label="История и разбор">
@@ -391,9 +434,10 @@ function buildPct() {
 let S, GEN = 0;
 // уровень соперника: 0 новичок, 1 любитель, 2 солвер (по умолчанию)
 // скорость соперников (0 — обычно, 1 — быстро) и «после фолда сразу следующая раздача»
-let SPD = 0, AUTONX = false;
-function prefLoad() { if (!DOM) return; try { SPD = localStorage.getItem('poker-speed') === '1' ? 1 : 0; AUTONX = localStorage.getItem('poker-autonext') === '1'; } catch (e) {} }
-function prefSave() { if (!DOM) return; try { localStorage.setItem('poker-speed', String(SPD)); localStorage.setItem('poker-autonext', AUTONX ? '1' : '0'); } catch (e) {} }
+// AUTOPK — после раздачи сразу открывать карты соперников, AUTORAB — сразу докручивать стол до ривера
+let SPD = 0, AUTONX = false, AUTOPK = false, AUTORAB = false;
+function prefLoad() { if (!DOM) return; try { SPD = localStorage.getItem('poker-speed') === '1' ? 1 : 0; AUTONX = localStorage.getItem('poker-autonext') === '1'; AUTOPK = localStorage.getItem('poker-autopk') === '1'; AUTORAB = localStorage.getItem('poker-autorab') === '1'; } catch (e) {} }
+function prefSave() { if (!DOM) return; try { localStorage.setItem('poker-speed', String(SPD)); localStorage.setItem('poker-autonext', AUTONX ? '1' : '0'); localStorage.setItem('poker-autopk', AUTOPK ? '1' : '0'); localStorage.setItem('poker-autorab', AUTORAB ? '1' : '0'); } catch (e) {} }
 const wait = (a, b) => SPD ? 110 + Math.random() * 120 : a + Math.random() * b;
 // докрутка: какие карты пришли бы до ривера, на результат не влияет
 function rabbit(deck, n) { const d = deck.slice(), out = []; let len = n; while (len < 5) { d.pop(); const k = len === 0 ? 3 : 1; for (let j = 0; j < k; j++) out.push(d.pop()); len += k; } return out; }
@@ -914,6 +958,8 @@ function endHand(w, msg) {
   if (w >= 0) S.score[w]++;
   log(msg);
   closeHand(msg);
+  if (AUTOPK && !TEST) S.peek = S.handNo;
+  if (AUTORAB && !TEST && S.board.length < 5) S.rab = { n: S.handNo, c: rabbit(S.deck, S.board.length) };
   if (S.stacks[0] === 0 || S.stacks[1] === 0) {
     const g = S.stacks[0] === 0 ? 1 : 0; S.games[g]++; S.phase = 'over';
     S.result += g === 0 ? ' Все фишки твои, партия за тобой!' : ' Солвер забрал все фишки.';
@@ -1079,6 +1125,8 @@ function setLvl(v) {
   if (M) { mStyles(); mSave(); }
   save(); render();
 }
+// «рычажок» уровня: дорожка с ручкой на 3 положения, цвет ручки как кольцо у аватара (бронза, серебро, золото)
+const lvlLever = () => { const i = S.lvl ?? 2; return `<div class="lever" style="--p:${i * 50}%" data-k="${i}"><div class="lv-tr" title="Сдвинь рычажок"><i class="lv-k"></i></div><div class="lv-lb" role="group" aria-label="Уровень соперника">${LVL.map((l, j) => `<button data-l="${j}" aria-pressed="${i === j}">${l.n}</button>`).join('')}</div></div>`; };
 const lvlSeg = () => `<div class="seg" role="group" aria-label="Уровень соперника">${LVL.map((l, i) => `<button data-l="${i}" aria-pressed="${(S.lvl ?? 2) === i}">${l.n}</button>`).join('')}</div>`;
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 function choose(opts) { let r = Math.random(); for (const o of opts) { r -= o.f; if (r <= 0) return o; } return opts[0]; }
@@ -1509,7 +1557,8 @@ function render() {
   document.querySelector('.tbl').hidden = TB > 2; $('mt').hidden = TB < 3;
   $('tblBox').innerHTML = tblSeg() + `<p class="mut" style="margin:8px 0 0">${TB === 3 ? `Spin & Go: трое по ${SPN0} фишек (25 блайндов), блайнды растут каждые ${SPH} раздач, играем до одного победителя. Здесь решают олл-ины и короткий стек.` : TB > 2 ? 'Кеш-стол на ' + TB + ': стеки по 100 блайндов, позиции подписаны у мест. Таблицы солвера, утечки и тренажёр пока для игры один на один.' : 'Один на один: до флопа соперник играет по точным таблицам солвера.'}</p>`
     + `<p class="mut" style="margin:12px 0 6px">Скорость соперников</p><div class="seg" role="group" aria-label="Скорость соперников"><button data-spd="0" aria-pressed="${!SPD}">Обычно</button><button data-spd="1" aria-pressed="${!!SPD}">Быстро</button></div>`
-    + (TB > 2 ? `<label class="opt2"><input type="checkbox" id="autoNx"${AUTONX ? ' checked' : ''}> После моего фолда сразу следующая раздача</label>` : '');
+    ;
+  $('autoNx').checked = AUTONX; $('autoPk').checked = AUTOPK; $('autoRab').checked = AUTORAB;
   if (TB > 2) { const sb = $('snd'); if (sb) sb.setAttribute('aria-pressed', Snd.on ? 'true' : 'false'); musUi(); return renderM(); }
   $('hintBox').querySelector('h2').textContent = 'Подсказка солвера';
   const inHand = S.street !== 'idle' && S.handNo > 0;
@@ -1523,7 +1572,7 @@ function render() {
   $('say').textContent = S.say;
   $('av1').className = 'ava l' + (S.lvl ?? 2);
   $('lv1').textContent = (S.lvl ?? 2) < 2 ? ' · ' + LVL[S.lvl].n.toLowerCase() : '';
-  $('lvlBox').innerHTML = lvlSeg() + `<p class="mut" style="margin:8px 0 0">${LVL[S.lvl ?? 2].t}</p>`;
+  $('lvlBox').innerHTML = lvlLever() + `<p class="mut" style="margin:8px 0 0">${LVL[S.lvl ?? 2].t}</p>`;
   const fresh = S.handNo !== lastHand;
   $('c0').innerHTML = inHand ? S.hole[0].map(c => card(c, fresh ? 'new' : '')).join('') : empty + empty;
   const flip = S.reveal && lastRev !== S.handNo;
@@ -2267,7 +2316,7 @@ function mStartHand() {
   do M.btn = (M.btn + 1) % M.n; while (M.seats[M.btn].out);
   M.deck = shuffle(); M.board = []; M.pot = 0; M.street = 'preflop'; M.reveal = false; M.result = ''; M.wins = []; M.winCards = [];
   M.hist = []; M.log = []; M.dec = []; M.lastDec = null; M.st0 = M.seats[0].st; M.pre = null; M.rab = null; M.peek = false;
-  for (const s of M.seats) Object.assign(s, s.out ? { hole: [], bet: 0, inv: 0, f: true, ac: false, ro: true, rng: 1 } : { hole: [M.deck.pop(), M.deck.pop()], bet: 0, inv: 0, f: false, ac: false, ro: true, rng: 1 });
+  for (const s of M.seats) Object.assign(s, s.out ? { hole: [], bet: 0, inv: 0, f: true, ac: false, ro: true, rng: 1, la: '' } : { hole: [M.deck.pop(), M.deck.pop()], bet: 0, inv: 0, f: false, ac: false, ro: true, rng: 1, la: '' });
   if (lvlMsg) mLog(lvlMsg);
   mLog(`Раздача ${M.handNo}, блайнды ${M.sb}/${M.bb}. Ты на позиции ${mPos(0)} (${POSRU[mPos(0)]}).`);
   const od = mOrder(), sbI = od.length === 2 ? od[0] : od[1], bbI = od.length === 2 ? od[1] : od[2];
@@ -2298,7 +2347,7 @@ function mAct(i, t, to) {
   if (i === 0) mGrade(t, to);
   const nm = i === 0 ? 'Ты' : s.nm;
   if (t === 'fold') {
-    s.f = true; s.ac = true;
+    s.f = true; s.ac = true; s.la = 'Фолд'; s.lt = 'f';
     M.hist.push({ p: i, t, s: M.street });
     mLog(`${nm}: фолд`);
     const live = M.seats.map((_, j) => j).filter(j => !M.seats[j].f);
@@ -2306,8 +2355,8 @@ function mAct(i, t, to) {
     if (i === 0 && AUTONX && !TEST && !mFast) { const hn = M.handNo; setTimeout(() => { if (M && M.handNo === hn) mSkip(); }, 650); }
     return mNext(i);
   }
-  if (t === 'check') mLog(`${nm}: чек`);
-  if (t === 'call') { const a = mPost(i, call); mLog(`${nm}: колл ${a}${s.st === 0 ? ', олл-ин' : ''}`); }
+  if (t === 'check') { mLog(`${nm}: чек`); s.la = 'Чек'; s.lt = 'c'; }
+  if (t === 'call') { const a = mPost(i, call); mLog(`${nm}: колл ${a}${s.st === 0 ? ', олл-ин' : ''}`); s.la = s.st === 0 ? `Олл-ин ${a}` : `Колл ${a}`; s.lt = 'c'; }
   if (t === 'raise') {
     const mx = s.bet + s.st;
     to = Math.round(clamp(to, mMinTo(i), mx));
@@ -2315,6 +2364,7 @@ function mAct(i, t, to) {
     if (to - c >= M.lastRaise) { M.lastRaise = to - c; M.seats.forEach((o, j) => { if (j !== i) o.ro = true; }); }
     mPost(i, to - s.bet);
     mLog(`${nm}: ${c === 0 ? 'ставка' : 'рейз до'} ${to}${s.st === 0 ? ', олл-ин' : ''}`);
+    s.la = s.st === 0 ? `Олл-ин ${to}` : `${c === 0 ? 'Ставка' : 'Рейз до'} ${to}`; s.lt = 'r';
   }
   mRange(i, t, nR, call);
   M.hist.push({ p: i, t, s: M.street, to });
@@ -2327,6 +2377,7 @@ function mDeal() {
   M.deck.pop();
   for (let k = nx === 'flop' ? 3 : 1; k > 0; k--) M.board.push(M.deck.pop());
   M.street = nx; M.pre = null;
+  for (const s of M.seats) if (!s.f) s.la = '';
 }
 function mEndStreet() {
   mCollect();
@@ -2382,6 +2433,8 @@ function mWinNoSd(w) {
 function mEndHand(msg) {
   M.result = msg; M.phase = 'between'; M.toAct = -1;
   mLog(msg);
+  if (AUTOPK && !TEST) M.peek = true;
+  if (AUTORAB && !TEST && M.board.length < 5) M.rab = rabbit(M.deck, M.board.length);
   const st = mSt(), net = M.seats[0].st - M.st0;
   st.h++; st.nb += net / M.bb;
   pgHand(M.spin ? 'spin' : 't' + M.n, M.hist, M.board, M.seats.filter(x => !x.f).length > 1 && !M.seats[0].f, (M.wins || []).includes(0), net / M.bb);
@@ -2720,7 +2773,8 @@ function renderM() {
     const ring = i === 0 ? 'me' : s.w >= .7 ? 'l0' : s.w >= .3 ? 'l1' : '';
     const tag = pos ? (pos === 'BTN' ? '<span class="dl" title="Баттон">D</span>' : `<span class="pz">${pos}</span>`) : '';
     const who = `<div class="mwho"><span class="ava ${ring}" aria-hidden="true">${i === 0 ? 'Т' : s.nm[0]}</span><span class="nm"><b>${i === 0 ? 'Ты' : s.nm}</b><span>${s.out ? 'выбыл' : s.st}</span></span>${i === 0 ? tag : ''}</div>`;
-    h += `<div class="ms${i === 0 ? ' me' : ''}${(s.f && inHand) || s.out ? ' f' : ''}${M.phase === 'bet' && M.toAct === i ? ' act' : ''}${win ? ' win' : ''}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${i === 0 ? `<div class="mcs">${cs}</div><div class="mhn">${myHn}</div>${who}` : `${who}<div class="mcs">${tag}${cs}</div>`}</div>`;
+    const la = inHand && s.la && !s.out ? `<span class="mla ${s.lt}${i === 0 ? ' me' : y < 50 ? ' up' : ''}">${s.la}</span>` : '';
+    h += `<div class="ms${i === 0 ? ' me' : ''}${(s.f && inHand) || s.out ? ' f' : ''}${M.phase === 'bet' && M.toAct === i ? ' act' : ''}${win ? ' win' : ''}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${i === 0 ? `<div class="mcs">${cs}</div><div class="mhn">${myHn}</div>${who}` : `${who}<div class="mcs">${tag}${cs}</div>`}${la}</div>`;
     if (s.bet > 0) { const [bx, by] = mXY(i, i === 0 ? .52 : .6); h += `<div class="mb" style="left:${bx.toFixed(1)}%;top:${by.toFixed(1)}%"><span class="chip"></span>${s.bet}</div>`; }
   });
   $('mSeats').innerHTML = h;
@@ -2793,7 +2847,7 @@ function renderM() {
   if (!M.log.length) ol.innerHTML = '<li class="mut" style="list-style:none;margin-left:-20px">Здесь будет каждый ход раздачи и оценка твоих решений.</li>';
   for (const l of M.log) { const li = document.createElement('li'); if (typeof l === 'object') { li.textContent = l.t; li.className = l.c; } else li.textContent = l; ol.appendChild(li); }
   ol.scrollTop = ol.scrollHeight;
-  $('lvlBox').innerHTML = lvlSeg() + `<p class="mut" style="margin:8px 0 0">${['За столом в основном новички: много коллов, мало давления.', 'Смешанный стол: сильные игроки, любители и новички.', 'Все соперники сильные: играют по таблицам позиций и считают шансы.'][S.lvl ?? 2]} Кольцо у аватара: золото — сильный, серебро — любитель, бронза — новичок.</p>`;
+  $('lvlBox').innerHTML = lvlLever() + `<p class="mut" style="margin:8px 0 0">${['За столом в основном новички: много коллов, мало давления.', 'Смешанный стол: сильные игроки, любители и новички.', 'Все соперники сильные: играют по таблицам позиций и считают шансы.'][S.lvl ?? 2]} Кольцо у аватара: золото — сильный, серебро — любитель, бронза — новичок.</p>`;
 }
 function mSetRaiseLabel() {
   const a = $('amt'), b = $('bR'); if (!a || !b) return;
@@ -2866,13 +2920,35 @@ function start(d) {
     else if (t.id === 'dS' || t.id === 'dN') { const sp = { ...SH.d.spot }; if (t.id === 'dS') sp.s = t.value; else sp.n = t.value; SH.d = drDeal(sp); renderSheet(); }
     else if (t.id === 'pS' || t.id === 'pR' || t.id === 'pF') { const sp = { ...SH.p.spot }; sp[t.id === 'pS' ? 'st' : t.id === 'pR' ? 'me' : 'f'] = t.value; SH.p = pfDeal(sp); renderSheet(); }
   });
-  $('lvlBox').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (b) setLvl(b.dataset.l); });
+  $('lvlBox').addEventListener('click', e => {
+    const b = e.target.closest('button[data-l]'); if (b) return setLvl(b.dataset.l);
+    // щелчок по дорожке: ближайшее из трёх положений
+    const tr = e.target.closest('.lv-tr'); if (tr) { const q = tr.getBoundingClientRect(); setLvl(String(Math.max(0, Math.min(2, Math.round((e.clientX - q.left) / q.width * 2))))); }
+  });
+  // перетаскивание ручки
+  $('lvlBox').addEventListener('pointerdown', e => {
+    const tr = e.target.closest('.lv-tr'); if (!tr) return;
+    const q = tr.getBoundingClientRect(), lv = tr.parentNode;
+    const mv = ev2 => { const f = Math.max(0, Math.min(1, (ev2.clientX - q.left) / q.width)); lv.style.setProperty('--p', f * 100 + '%'); lv.classList.add('drag'); };
+    const up = ev2 => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); lv.classList.remove('drag'); setLvl(String(Math.max(0, Math.min(2, Math.round((ev2.clientX - q.left) / q.width * 2))))); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+  });
   $('tblBox').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tn) setTable(b.dataset.tn);
     else if (b.dataset.spd) { SPD = +b.dataset.spd; prefSave(); render(); }
   });
-  $('tblBox').addEventListener('change', e => { if (e.target.id === 'autoNx') { AUTONX = e.target.checked; prefSave(); } });
+  // панель настроек: шестерёнка в шапке, закрытие крестиком, по фону и Esc
+  const setOpen = v => { $('setP').hidden = !v; if (v) { trk('tab', 'set'); $('setX').focus(); } else $('setB').focus(); };
+  $('setB').addEventListener('click', () => setOpen(true));
+  $('setX').addEventListener('click', () => setOpen(false));
+  $('setP').addEventListener('click', e => { if (e.target.id === 'setP') setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('setP').hidden) setOpen(false); });
+  $('setP').addEventListener('change', e => {
+    const id = e.target.id;
+    if (id === 'autoNx') AUTONX = e.target.checked; else if (id === 'autoPk') AUTOPK = e.target.checked; else if (id === 'autoRab') AUTORAB = e.target.checked; else return;
+    prefSave(); render();
+  });
   $('shX').addEventListener('click', closeSheet);
   $('sheet').addEventListener('click', e => {
     if (e.target.id === 'sheet') return closeSheet();
