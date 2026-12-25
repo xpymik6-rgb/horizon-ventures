@@ -203,15 +203,15 @@ h1{font-size:20px}
 .pz{font-size:10.5px;font-weight:600;letter-spacing:.04em;color:var(--cream);background:#0a0907cc;border:1px solid #c9a45c50;border-radius:6px;padding:1px 4px;line-height:1.3}
 .ms .dl{width:20px;height:20px;font-size:11px}
 .mcs{display:flex;gap:3px;align-items:center;min-height:4px}
-.mbk{display:block;width:16px;height:22px;border-radius:3px;background:linear-gradient(160deg,#5a1520,#3a0c13);box-shadow:inset 0 0 0 1.5px #c9a45c99,0 2px 4px #0008}
-.ms .mc{font-size:13px;padding:1px 3px;margin:0;box-shadow:0 2px 6px #0009}
+.mbk{display:block;width:22px;height:30px;border-radius:3px;background:linear-gradient(160deg,#5a1520,#3a0c13);box-shadow:inset 0 0 0 1.5px #c9a45c99,0 2px 4px #0008}
+/* открытые карты соперника на вскрытии: маленькие настоящие карты, значение сверху, масть снизу */.ms .mc{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:34px;height:47px;padding:0;margin:0;border-radius:5px;background:linear-gradient(170deg,#fffaf0,#efe4cc);box-shadow:inset 0 0 0 1px #c9a45c80,0 3px 8px #000a;line-height:1}.ms .mc b{font-size:19px;font-weight:700}.ms .mc i{font-style:normal;font-size:18px;margin-top:1px}
 .ms.me .cd{--w:clamp(44px,5.2vw,60px)}
 .ms.f{opacity:.42}.ms.f .mwho{box-shadow:none}
 .ms.act .mwho{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 18px #c9a45c77}
 .ms.win .mwho{border-color:#8fcf9f;box-shadow:0 0 0 2px #8fcf9f,0 0 18px #8fcf9f55}
 .mb{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:4px;color:var(--cream);font-weight:600;font-size:13px;z-index:1;background:#0a0907b0;border-radius:999px;padding:1px 7px 1px 2px}
 .mb .chip{width:16px;height:16px}
-@media(max-width:600px){.mt{aspect-ratio:10/13;border-width:10px;border-radius:46%/36%}.mt::before{inset:8px}.mmid{width:78%;top:47%}.mmid .cd{--w:clamp(30px,10vw,46px)}.ms .nm{font-size:12px}.ms .ava{width:26px;height:26px;font-size:14px}.mwho{gap:4px;padding:1px 7px 1px 1px}.mmid .res{font-size:15px}}
+@media(max-width:600px){.mt{aspect-ratio:10/13;border-width:10px;border-radius:46%/36%}.mt::before{inset:8px}.mmid{width:66%;top:47%}.mmid .cd{--w:clamp(30px,10vw,46px)}.ms .nm{font-size:12px}.ms .ava{width:26px;height:26px;font-size:14px}.mwho{gap:4px;padding:1px 7px 1px 1px}.mmid .res{font-size:15px}.ms .mc{width:23px;height:32px;border-radius:4px}.ms .mc b{font-size:14px}.ms .mc i{font-size:12px}.mbk{width:16px;height:22px}}
 @media(prefers-reduced-motion:no-preference){.ms .mc.fl{animation:fl .45s ease-out backwards}}
 .why{border-left:3px solid var(--gold);background:rgba(201,164,92,.07);border-radius:6px;padding:8px 12px;margin:10px 0;font-size:15px;line-height:1.45}.why p{margin:4px 0}.why b{color:var(--gold)}
 </style>
@@ -2656,7 +2656,7 @@ function renderM() {
     const pk = over && M.peek;
     if (inHand && (!s.f || pk)) {
       if (i === 0) cs = s.hole.map(c => mCard(c, fresh ? 'new' : '', mk(c))).join('');
-      else if (M.reveal || pk) cs = s.hole.map(c => `<span class="mc${(c & 3) === 1 || (c & 3) === 2 ? ' r' : ''}${flip ? ' fl' : ''}">${RK[c >> 2]}${SU[c & 3]}</span>`).join('');
+      else if (M.reveal || pk) cs = s.hole.map(c => `<span class="mc${(c & 3) === 1 || (c & 3) === 2 ? ' r' : ''}${flip ? ' fl' : ''}"><b>${RK[c >> 2]}</b><i>${SU[c & 3]}</i></span>`).join('');
       else cs = '<i class="mbk"></i><i class="mbk"></i>';
     }
     const ring = i === 0 ? 'me' : s.w >= .7 ? 'l0' : s.w >= .3 ? 'l1' : '';
