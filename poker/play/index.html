@@ -30,7 +30,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;background:rad
 .top{margin-left:auto;display:flex;gap:8px;align-items:center}.top a{color:var(--cream);font-weight:600;min-height:44px;display:inline-flex;align-items:center;padding:0 6px}
 [data-install][hidden]{display:none}
 .lnkm{display:none;margin:10px 0 0}.lnkm a{color:var(--cream)}
-@media(max-width:600px){.top a{display:none}.lnkm{display:block}}
+@media(max-width:600px){.top a{display:none}.lnkm{display:block}.top{gap:5px}.top [data-install]{padding:0 10px;font-size:14px}.top #mus{display:none}.hb.ck svg{display:none}}
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:12px}
 h1{font-family:var(--serif);font-size:clamp(28px,4.2vw,44px);line-height:1.05;margin:0;font-weight:700;letter-spacing:.01em;background:linear-gradient(180deg,#f3e2b3,#c9a45c 60%,#9c7b3e);-webkit-background-clip:text;background-clip:text;color:transparent}
 #info{color:var(--mut)}
@@ -146,6 +146,8 @@ label.ck input{width:20px;height:20px;accent-color:var(--gold)}
 .trn{width:100%;margin:6px 0 4px}
 .tabs{overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:0 0 auto}
 .hb+.hb{margin-left:0}
+/* «Проверь себя» — заметная золотая кнопка; на телефоне короткая надпись */
+.hb.ck{background:linear-gradient(180deg,#e8c57a,#c9a45c);color:#1a1408;border-color:#e8c57a;font-weight:700}.hb.ck .t2{display:none}
 @media(max-width:600px){.tabs{flex-wrap:wrap}.tabs button{flex:1 1 30%;min-height:38px;padding:0 8px}}
 .pgb{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;width:100%}.pgb b{font-size:1.15em}.pgb span{font-size:.85em;opacity:.85}
 .pgbar{height:10px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0 4px}.pgbar i{display:block;height:100%;background:linear-gradient(90deg,#b08a44,#e3c47f)}
@@ -175,7 +177,7 @@ label.ck input{width:20px;height:20px;accent-color:var(--gold)}
 .cd.win{animation:gl .9s ease-out 1 both}@keyframes gl{from{filter:brightness(1.35)}}
 button:hover:not([disabled]){transform:translateY(-1px)}}
 @media(max-width:900px){
-.hb{width:44px;padding:0;justify-content:center}.hb .t{display:none}.lead .net{display:inline-block}
+.hb{width:44px;padding:0;justify-content:center}.hb .t{display:none}.hb.ck{width:auto;padding:0 11px;white-space:nowrap;font-size:14px;gap:4px}.hb.ck .t2{display:inline}.lead .net{display:inline-block}
 h1{font-size:22px}header{margin-bottom:8px;align-items:center;gap:4px 6px}#info{font-size:13px;order:5;width:100%}.snd,.hb{width:40px;height:40px;min-height:40px}
 .tbl{border-radius:50%/30%;border-width:10px;min-height:0;padding:16px 10px 14px;gap:6px}
 .tbl::before{inset:8px}
@@ -203,6 +205,8 @@ h1{font-size:20px}
 .pz{font-size:10.5px;font-weight:600;letter-spacing:.04em;color:var(--cream);background:#0a0907cc;border:1px solid #c9a45c50;border-radius:6px;padding:1px 4px;line-height:1.3}
 .ms .dl{width:20px;height:20px;font-size:11px}
 .mcs{display:flex;gap:3px;align-items:center;min-height:4px}
+/* комбинация под твоими картами; место держим всегда, чтобы карты не прыгали на флопе */
+.mhn{height:20px;line-height:20px;font-size:13px;color:var(--cream);white-space:nowrap;padding:0 9px;border-radius:999px;background:#0a0907cc}.mhn:empty{background:none}
 .mbk{display:block;width:22px;height:30px;border-radius:3px;background:linear-gradient(160deg,#5a1520,#3a0c13);box-shadow:inset 0 0 0 1.5px #c9a45c99,0 2px 4px #0008}
 /* открытые карты соперника на вскрытии: маленькие настоящие карты, значение сверху, масть снизу */.ms .mc{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:34px;height:47px;padding:0;margin:0;border-radius:5px;background:linear-gradient(170deg,#fffaf0,#efe4cc);box-shadow:inset 0 0 0 1px #c9a45c80,0 3px 8px #000a;line-height:1}.ms .mc b{font-size:19px;font-weight:700}.ms .mc i{font-style:normal;font-size:18px;margin-top:1px}
 .ms.me .cd{--w:clamp(44px,5.2vw,60px)}
@@ -218,7 +222,7 @@ h1{font-size:20px}
 </head>
 <body>
 <div class="app">
-<header><h1>Покер с солвером</h1><div id="info">Техасский холдем один на один</div><div class="top"><button data-install hidden>Установить</button><a href="/poker/">О приложении</a><button id="histB" class="hb" aria-label="История раздач и разбор"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="t">История</span></button><button id="gridB" class="hb" aria-label="Таблицы солвера и тренажёр"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="currentColor" opacity=".9"/></svg><span class="t">Таблицы</span></button><button id="mus" class="snd" aria-pressed="false" aria-label="Фоновая музыка" title="Музыка"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.6" fill="currentColor"/></svg></button><button id="snd" class="snd" aria-pressed="true" aria-label="Звук" title="Звук"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="x" d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></header>
+<header><h1>Покер с солвером</h1><div id="info">Техасский холдем один на один</div><div class="top"><button data-install hidden>Установить</button><a href="/poker/">О приложении</a><button id="ckB" class="hb ck" aria-label="Проверь себя: 5 решений"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="t">Проверь себя: 5 решений</span><span class="t2">Проверь себя</span></button><button id="histB" class="hb" aria-label="История раздач и разбор"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="t">История</span></button><button id="gridB" class="hb" aria-label="Таблицы солвера и тренажёр"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="currentColor" opacity=".9"/></svg><span class="t">Таблицы</span></button><button id="mus" class="snd" aria-pressed="false" aria-label="Фоновая музыка" title="Музыка"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.6" fill="currentColor"/></svg></button><button id="snd" class="snd" aria-pressed="true" aria-label="Звук" title="Звук"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="x" d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></header>
 <div class="wrap">
 <main>
 <section class="tbl" aria-label="Стол">
@@ -242,7 +246,7 @@ h1{font-size:20px}
 </section>
 <section class="mt" id="mt" hidden aria-label="Стол на несколько игроков">
   <div id="mSeats"></div>
-  <div class="mmid"><div class="pot" id="mPot">Банк 0</div><div class="cards" id="mBoard"></div><div class="hn" id="mHn"></div><div id="mRes"></div></div>
+  <div class="mmid"><div class="pot" id="mPot">Банк 0</div><div class="cards" id="mBoard"></div><div id="mRes"></div></div>
 </section>
 <section class="ctl" id="ctl" aria-live="polite"></section>
 </main>
@@ -1608,16 +1612,17 @@ function render() {
 const mc = c => `<span class="mc${(c & 3) === 1 || (c & 3) === 2 ? ' r' : ''}">${RK[c >> 2]}${SU[c & 3]}</span>`;
 const STN = { preflop: 'До флопа', flop: 'Флоп', turn: 'Тёрн', river: 'Ривер' };
 let SH = { open: false, view: 'hands', i: -1 };
-function openSheet(view, i) { SH = { open: true, view, i: i ?? -1, dm: SH.dm }; renderSheet(); $('sheet').hidden = false; $('shX').focus(); }
+function openSheet(view, i) { SH = { open: true, view, i: i ?? -1, dm: SH.dm, ck: SH.ck }; renderSheet(); $('sheet').hidden = false; $('shX').focus(); }
 function closeSheet() { SH.open = false; $('sheet').hidden = true; $('histB').focus(); }
 function netH(r) { return `<span class="net ${r.net > 0 ? 'p' : r.net < 0 ? 'm' : ''}">${r.net > 0 ? '+' : r.net < 0 ? '−' : ''}${Math.abs(r.net)}<small>${r.net ? (r.net > 0 ? '+' : '−') + fmtBB(Math.abs(r.net) / r.bb) + ' ББ' : 'поровну'}</small></span>`; }
 function badN(r) { return r.dec.filter(d => d.f < .12).length; }
 function renderSheet() {
-  const tab = { leaks: 'leaks', quiz: 'leaks', grid: 'grid', drill: 'drill', prog: 'prog', learn: 'learn', lesson: 'learn' }[SH.view] || 'hands';
+  const tab = { leaks: 'leaks', quiz: 'leaks', grid: 'grid', drill: 'drill', check: 'drill', prog: 'prog', learn: 'learn', lesson: 'learn' }[SH.view] || 'hands';
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   const el = $('shBody');
   if (SH.view === 'grid') { el.innerHTML = gridView(); return; }
   if (SH.view === 'drill') { el.innerHTML = drillView(); return; }
+  if (SH.view === 'check') { el.innerHTML = ckView(); return; }
   if (SH.view === 'prog') { el.innerHTML = progView(); return; }
   if (SH.view === 'learn') { el.innerHTML = learnView(); return; }
   if (SH.view === 'lesson') { el.innerHTML = lessonView(); return; }
@@ -1727,13 +1732,17 @@ function quizView() {
   if (!it) return q.length ? `<p class="lead">Готово: <b>${SH.ok}</b> из ${q.length} решены как по стратегии.${SH.ok < q.length ? ' Остальные стоит повторить позже.' : ''}</p>${nav}` : `<p class="mut">Пока нечего повторять: тут появятся моменты, где твой ход сильно расходился со стратегией.</p>${nav}`;
   const r = HIST[it[0]], d = r?.dec[it[1]];
   if (!d) { SH.qi++; return quizView(); }
-  const n = { preflop: 0, flop: 3, turn: 4, river: 5 }[d.s], os = qOpts(d), a = SH.a;
-  let h = `<p class="mut" style="margin:2px 0">Момент ${SH.qi + 1} из ${q.length} · раздача №${r.n} · ${STN[d.s].toLowerCase()} · блайнды ${r.sb}/${r.bb}</p>`;
-  h += `<p class="lead">Ты: ${r.hole.map(mc).join('')}${n ? ' · стол: ' + r.board.slice(0, n).map(mc).join('') : ''}</p>`;
+  return `<p class="mut" style="margin:2px 0">Момент ${SH.qi + 1} из ${q.length} · раздача №${r.n} · ${STN[d.s].toLowerCase()} · блайнды ${r.sb}/${r.bb}</p>` + qCore(it, SH.a, false, SH.qi + 1 < q.length ? 'Следующий момент →' : 'Итог', nav);
+}
+// один момент из истории: вопрос, после ответа — как играет стратегия; ck = режим «Проверь себя»
+function qCore(it, a, ck, nxt, nav) {
+  const r = HIST[it[0]], d = r.dec[it[1]];
+  const n = { preflop: 0, flop: 3, turn: 4, river: 5 }[d.s], os = qOpts(d);
+  let h = `<p class="lead">Ты: ${r.hole.map(mc).join('')}${n ? ' · стол: ' + r.board.slice(0, n).map(mc).join('') : ''}</p>`;
   h += `<p class="lead">${r.btn ? 'Ты на баттоне' : 'Ты на большом блайнде'} · банк <b>${d.pot}</b> · ${d.face ? `тебе нужно доплатить <b>${d.sit.call}</b>` : 'ставки нет'} · стеки: ты ${d.sit.st[0]}, соперник ${d.sit.st[1]}</p>`;
   h += `<h3 style="margin:12px 0 6px">${a == null ? 'Как сыграешь?' : 'Как играет стратегия'}</h3><div class="qz">`;
   os.forEach(([l, f], j) => {
-    h += a == null ? `<button data-qa="${j}">${l}</button>` : `<div class="opt${j === a ? ' me' : ''}${f === Math.max(...os.map(x => x[1])) ? ' top' : ''}"><span>${l}${j === a ? ' · ты' : ''}</span><div class="bar"><i style="width:${Math.round(f * 100)}%"></i></div><span>${Math.round(f * 100)}%</span></div>`;
+    h += a == null ? `<button data-${ck ? 'ca' : 'qa'}="${j}">${l}</button>` : `<div class="opt${j === a ? ' me' : ''}${f === Math.max(...os.map(x => x[1])) ? ' top' : ''}"><span>${l}${j === a ? ' · ты' : ''}</span><div class="bar"><i style="width:${Math.round(f * 100)}%"></i></div><span>${Math.round(f * 100)}%</span></div>`;
   });
   h += '</div>';
   if (a != null) {
@@ -1743,8 +1752,46 @@ function quizView() {
     if (d.eq != null) bits.push(`шанс против диапазона ${Math.round(d.eq * 100)}%`);
     if (d.need != null && d.s !== 'preflop') bits.push(`для колла нужно ${Math.round(d.need * 100)}%`);
     h += `<p class="lead"><span class="mk ${m[0]}">${m[1]}</span> ${m[2]}. В той раздаче было: ${d.lbl.toLowerCase()}.</p>${bits.length ? `<p class="mut">${bits.join(' · ')}</p>` : ''}`;
-    h += `<div class="nav"><button data-h="${it[0]}">Вся раздача</button><button class="hot" data-qn="1">${SH.qi + 1 < q.length ? 'Следующий момент →' : 'Итог'}</button></div>`;
-  } else h += nav;
+    h += ck ? `<div class="nav"><button class="hot" data-cn="1">${nxt}</button></div>` : `<div class="nav"><button data-h="${it[0]}">Вся раздача</button><button class="hot" data-qn="1">${nxt}</button></div>`;
+  } else if (!ck) h += nav;
+  return h;
+}
+
+// ---------- «Проверь себя: 5 решений» — короткая проверка в один тап поверх игры ----------
+// до двух моментов из твоих прошлых ошибок, остальное — свежие руки тренажёра до флопа
+const CKN = 5;
+function ckNew() {
+  const own = quizList().slice(0, 2).map(it => ({ t: 'q', it, a: null }));
+  const items = own.concat(Array.from({ length: CKN - own.length }, () => ({ t: 'd', q: drDeal({ s: '*', n: '*' }) })));
+  for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
+  return { items, k: 0, ok: 0, res: [] };
+}
+function ckAnswer(j) {
+  const c = SH.ck, it = c && c.items[c.k]; if (!it) return;
+  let ok;
+  if (it.t === 'q') { if (it.a != null) return; it.a = j; const d = HIST[it.it[0]].dec[it.it[1]]; ok = markOf(qMark(d, j))[0] === 'g'; pgDrill(ok); }
+  else { if (it.q.a != null) return; ok = drAnswer(j, it.q); }
+  it.ok = ok; if (ok) c.ok++;
+}
+function ckView() {
+  const c = SH.ck || (SH.ck = ckNew()), it = c.items[c.k];
+  if (!it) {
+    const bad = c.items.filter(x => !x.ok), msg = c.ok === CKN ? 'Все пять как у солвера. Сильно!' : c.ok >= 3 ? 'Хорошо. Посмотри ниже, где разошёлся с солвером.' : 'Есть что подтянуть. Ниже — где именно и как правильно.';
+    let h = `<p class="lead" style="font-size:20px">Итог: <b>${c.ok} из ${CKN}</b> как у солвера.</p><p class="lead">${msg}</p>`;
+    if (bad.length) {
+      h += '<h3 style="margin:12px 0 4px">Где разошёлся</h3>';
+      bad.forEach(x => {
+        if (x.t === 'q') { const r = HIST[x.it[0]], d = r.dec[x.it[1]], os = qOpts(d), top = os.slice().sort((a, b) => b[1] - a[1])[0]; h += `<p class="lead">• ${r.hole.map(mc).join('')} ${STN[d.s].toLowerCase()}: ты — ${os[x.a][0].toLowerCase()}, стратегия чаще — <b>${top[0].toLowerCase()}</b>.</p>`; }
+        else { const q = x.q, [k, d] = gParse(q.s), acts = gActs(k, q.n), f = gRow(k, d, q.n, q.c), bi = f.indexOf(Math.max(...f)); h += `<p class="lead">• ${q.cards.map(mc).join('')} (${cellName(q.c)}, стек ${d}bb): ты — ${GACT[acts[q.a]][0].toLowerCase()}, солвер чаще — <b>${GACT[acts[bi]][0].toLowerCase()}</b>.</p>`; }
+      });
+    }
+    h += `<div class="nav"><button class="hot" data-ck="1">Ещё 5 решений</button><button data-tab="drill">Тренажёр</button><button data-cx="1">К столу</button></div>`;
+    return h;
+  }
+  let h = `<p class="mut" style="margin:2px 0">Проверь себя · решение <b>${c.k + 1} из ${CKN}</b> · верно ${c.ok}${it.t === 'q' ? ' · момент из твоей игры' : ''}</p>`;
+  const nxt = c.k + 1 < CKN ? 'Следующее решение →' : 'Итог';
+  if (it.t === 'q') h += qCore(it.it, it.a, true, nxt);
+  else h += drCore(it.q, true, nxt);
   return h;
 }
 
@@ -1887,16 +1934,22 @@ function drillView() {
   return seg + drillPre();
 }
 function drillPre() {
-  const q = SH.d || (SH.d = drDeal({ s: '*', n: '*' })), [k, d] = gParse(q.s), acts = gActs(k, q.n), f = gRow(k, d, q.n, q.c);
+  const q = SH.d || (SH.d = drDeal({ s: '*', n: '*' })), [, d] = gParse(q.s);
   const pc = DR.n ? Math.round(DR.ok / DR.n * 100) + '%' : '—';
   let h = `<p class="mut" style="margin:2px 0">Решено: ${DR.n} · верно ${pc} · серия ${DR.run} · лучшая серия ${DR.best}</p>`;
   h += `<div class="gsel"><label>Стек <select id="dS"><option value="*">любой</option>${G_DEPTHS.map(s => `<option value="${s}"${s === q.spot.s ? ' selected' : ''}>${gDName(s)}</option>`).join('')}</select></label>`;
   h += `<label>Ситуация <select id="dN"><option value="*">любая</option>${Object.keys(GSIT).map(n => `<option value="${n}"${n === q.spot.n ? ' selected' : ''}>${GSIT[n][0]}</option>`).join('')}</select></label></div>`;
+  return h + drCore(q, false);
+}
+// рука тренажёра: условие, ответ, «почему» и таблица; ck = режим «Проверь себя»
+function drCore(q, ck, nxt) {
+  const [k, d] = gParse(q.s), acts = gActs(k, q.n), f = gRow(k, d, q.n, q.c);
+  let h = '';
   h += `<div class="dhd"><div class="dcs">${q.cards.map(c => `<div class="cd ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : ''}"><span class="k">${RK[c >> 2]}<small>${SU[c & 3]}</small></span><i>${SU[c & 3]}</i></div>`).join('')}</div><div><p class="lead"><b>Стек ${d}bb</b> у обоих${k === 'p' ? ', здесь играют олл-ин или фолд' : ''}.</p><p class="lead">${k === 'p' ? (q.n === 'O' ? 'Ты на баттоне, ходишь первым' : 'Ты на большом блайнде, баттон пошёл олл-ин') : GSIT[q.n][1]}. Рука: <b>${cellName(q.c)}</b>.</p></div></div>`;
   h += `<h3 style="margin:10px 0 6px">${q.a == null ? 'Как сыграешь?' : 'Как играет солвер'}</h3><div class="qz">`;
   const mxf = Math.max(...f);
   acts.split('').forEach((a, j) => {
-    h += q.a == null ? `<button data-da="${j}">${GACT[a][0]}</button>` : `<div class="opt${j === q.a ? ' me' : ''}${f[j] === mxf ? ' top' : ''}"><span>${GACT[a][0]}${j === q.a ? ' · ты' : ''}</span><div class="bar"><i style="width:${Math.round(f[j] * 100)}%"></i></div><span>${Math.round(f[j] * 100)}%</span></div>`;
+    h += q.a == null ? `<button data-${ck ? 'ca' : 'da'}="${j}">${GACT[a][0]}</button>` : `<div class="opt${j === q.a ? ' me' : ''}${f[j] === mxf ? ' top' : ''}"><span>${GACT[a][0]}${j === q.a ? ' · ты' : ''}</span><div class="bar"><i style="width:${Math.round(f[j] * 100)}%"></i></div><span>${Math.round(f[j] * 100)}%</span></div>`;
   });
   h += '</div>';
   if (q.a != null) {
@@ -1905,16 +1958,18 @@ function drillPre() {
     h += `<p class="lead"><span class="mk ${m[0]}">${m[1]}</span> ${m[2]}. Солвер с ${cellName(q.c)}: ${best.map(([a, x]) => `${GACT[a][0].toLowerCase()} ${Math.round(x * 100)}%`).join(', ')}.</p>`;
     h += drWhy(q);
     h += `<p class="mut">Обведённая клетка: твоя рука.</p>` + gridHtml(k, d, q.n, -1, q.c);
-    h += `<div class="nav"><button data-g="${q.s}:${q.n}:${q.c}">Открыть в таблице</button><button class="hot" data-dn="1">Следующая рука →</button></div>`;
+    h += ck ? `<div class="nav"><button class="hot" data-cn="1">${nxt}</button></div>` : `<div class="nav"><button data-g="${q.s}:${q.n}:${q.c}">Открыть в таблице</button><button class="hot" data-dn="1">Следующая рука →</button></div>`;
   }
   return h;
 }
-function drAnswer(j) {
-  const q = SH.d; if (!q || q.a != null) return;
+function drAnswer(j, q = SH.d) {
+  if (!q || q.a != null) return;
+  if (!DR) loadDr();
   const [k, d] = gParse(q.s), f = gRow(k, d, q.n, q.c), mxf = Math.max(...f); q.a = j;
   const ok = f[j] >= .35 || f[j] >= mxf * .8;
   DR.n++; if (ok) { DR.ok++; DR.run++; DR.best = Math.max(DR.best, DR.run); } else DR.run = 0;
   saveDr(); pgDrill(ok); trk('drill', 'pre' + (ok ? 1 : 0)); if (Snd.on) ok ? Snd.chips(2, .02) : 0;
+  return ok;
 }
 // ---------- Тренажёр после флопа: решения солвера на трёх улицах, посчитаны заранее на 37 флопах ----------
 let PF = null, PFload = null, PFnx = null;
@@ -2649,6 +2704,9 @@ function renderM() {
   $('info').textContent = M.spin ? `Spin & Go · уровень ${Math.min(SPL.length, Math.floor(Math.max(0, M.handNo - 1) / SPH) + 1)} · блайнды ${M.sb}/${M.bb}` + (M.handNo ? ` · раздача ${M.handNo}` : ` · по ${SPN0} фишек`)
     : `Стол на ${M.n}` + (M.handNo ? ` · раздача ${M.handNo} · блайнды ${M.sb}/${M.bb}` : ' · стеки по 100 блайндов');
   let h = '';
+  // твоя комбинация пишется под твоими картами, итог раздачи — в середине стола
+  const me = M.seats[0];
+  const myHn = inHand && !me.f && M.board.length >= 3 ? 'У тебя: ' + handName(ev([...me.hole, ...M.board])) : '';
   M.seats.forEach((s, i) => {
     const [x, y] = mXY(i, 1), pos = inHand ? mPos(i) : '', win = over && M.wins.includes(i);
     const mk = c => over && M.winCards.length && M.reveal ? (M.wins[0] === i && M.winCards.includes(c) ? ' win' : '') : '';
@@ -2662,7 +2720,7 @@ function renderM() {
     const ring = i === 0 ? 'me' : s.w >= .7 ? 'l0' : s.w >= .3 ? 'l1' : '';
     const tag = pos ? (pos === 'BTN' ? '<span class="dl" title="Баттон">D</span>' : `<span class="pz">${pos}</span>`) : '';
     const who = `<div class="mwho"><span class="ava ${ring}" aria-hidden="true">${i === 0 ? 'Т' : s.nm[0]}</span><span class="nm"><b>${i === 0 ? 'Ты' : s.nm}</b><span>${s.out ? 'выбыл' : s.st}</span></span>${i === 0 ? tag : ''}</div>`;
-    h += `<div class="ms${i === 0 ? ' me' : ''}${(s.f && inHand) || s.out ? ' f' : ''}${M.phase === 'bet' && M.toAct === i ? ' act' : ''}${win ? ' win' : ''}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${i === 0 ? `<div class="mcs">${cs}</div>${who}` : `${who}<div class="mcs">${tag}${cs}</div>`}</div>`;
+    h += `<div class="ms${i === 0 ? ' me' : ''}${(s.f && inHand) || s.out ? ' f' : ''}${M.phase === 'bet' && M.toAct === i ? ' act' : ''}${win ? ' win' : ''}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${i === 0 ? `<div class="mcs">${cs}</div><div class="mhn">${myHn}</div>${who}` : `${who}<div class="mcs">${tag}${cs}</div>`}</div>`;
     if (s.bet > 0) { const [bx, by] = mXY(i, i === 0 ? .52 : .6); h += `<div class="mb" style="left:${bx.toFixed(1)}%;top:${by.toFixed(1)}%"><span class="chip"></span>${s.bet}</div>`; }
   });
   $('mSeats').innerHTML = h;
@@ -2671,8 +2729,6 @@ function renderM() {
   else for (let k = 0; k < 5; k++) bh += M.board[k] !== undefined ? mCard(M.board[k], k >= mLastBoard && !fresh ? 'new' : '', over && M.reveal && M.winCards.length ? (M.winCards.includes(M.board[k]) ? ' win' : ' dim') : '') : over && M.rab ? ghost(M.rab[k - M.board.length]) : empty;
   $('mBoard').innerHTML = bh;
   $('mPot').innerHTML = stack(mPot()) + 'Банк ' + mPot();
-  const me = M.seats[0];
-  $('mHn').textContent = inHand && !me.f && M.board.length >= 3 ? 'У тебя: ' + handName(ev([...me.hole, ...M.board])) : '';
   const res = $('mRes');
   if (over && M.result) { res.className = 'res'; res.textContent = M.result; } else { res.className = ''; res.textContent = ''; }
   mLastBoard = M.board.length; mLastHand = M.handNo; if (M.reveal) mLastRev = M.handNo;
@@ -2796,6 +2852,7 @@ function start(d) {
   });
   $('histB').addEventListener('click', () => openSheet('hands'));
   $('gridB').addEventListener('click', () => openSheet('grid'));
+  $('ckB').addEventListener('click', () => { SH.ck = ckNew(); openSheet('check'); trk('check', 'start'); });
   $('impF').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
     if (f.size > 5e6) { SH.msg = 'Файл слишком большой для сохранения покера.'; renderSheet(); return; }
@@ -2828,6 +2885,10 @@ function start(d) {
     else if (b.dataset.gc != null && SH.view === 'grid') { SH.g.c = SH.g.c === +b.dataset.gc ? -1 : +b.dataset.gc; renderSheet(); }
     else if (b.dataset.dr) { const [s, n] = b.dataset.dr.split(':'); SH.view = 'drill'; SH.dm = 'pre'; SH.d = drDeal({ s, n }); renderSheet(); top(); }
     else if (b.dataset.da != null) { drAnswer(+b.dataset.da); renderSheet(); }
+    else if (b.dataset.ca != null) { ckAnswer(+b.dataset.ca); renderSheet(); }
+    else if (b.dataset.cn) { SH.ck.k++; if (SH.ck.k >= CKN) trk('check', 'end' + SH.ck.ok); renderSheet(); top(); }
+    else if (b.dataset.ck) { SH.view = 'check'; SH.ck = ckNew(); trk('check', 'again'); renderSheet(); top(); }
+    else if (b.dataset.cx) closeSheet();
     else if (b.dataset.dn) { SH.d = drDeal(SH.d.spot); renderSheet(); top(); }
     else if (b.dataset.dm) { SH.dm = b.dataset.dm; renderSheet(); }
     else if (b.dataset.pa != null) { pfAnswer(+b.dataset.pa); renderSheet(); }
@@ -2867,7 +2928,7 @@ if (DOM) {
 } else {
   // режим проверки в node: солвер против солвера
   start({});
-  globalThis.__poker = { mNew, mStartHand, mAct, mPol, mBotPol, mEq, mPos, setTable, get M() { return M; }, set M(v) { M = v; }, get HIST() { return HIST; }, gridView, drillView, drDeal, drAnswer, pfDeal, pfView, pfAnswer, pfMade, pfFreq, PFS, progView, learnView, lessonView, drWhy, pfWhy, gEqVs, lessonAnswer, LES, pgDrill, pgToday, pgHand, pgFlags, pgStats, pgStreak, get PG() { return PG; }, setPF: v => { PF = { v: 1, fl: v.fl.map(({ b, t, r }) => ({ b, t, r })) }; v.fl.forEach(f => { PFF[f.b] = f; }); }, importData, setSHk: (k, v) => { SH[k] = v; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, Music, exploitAdj, resetProf, resetStats, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
+  globalThis.__poker = { mNew, mStartHand, mAct, mPol, mBotPol, mEq, mPos, setTable, get M() { return M; }, set M(v) { M = v; }, get HIST() { return HIST; }, gridView, drillView, drDeal, drAnswer, ckView, ckNew, ckAnswer, get SH() { return SH; }, pfDeal, pfView, pfAnswer, pfMade, pfFreq, PFS, progView, learnView, lessonView, drWhy, pfWhy, gEqVs, lessonAnswer, LES, pgDrill, pgToday, pgHand, pgFlags, pgStats, pgStreak, get PG() { return PG; }, setPF: v => { PF = { v: 1, fl: v.fl.map(({ b, t, r }) => ({ b, t, r })) }; v.fl.forEach(f => { PFF[f.b] = f; }); }, importData, setSHk: (k, v) => { SH[k] = v; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, Music, exploitAdj, resetProf, resetStats, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
 }
 }
 </script>
