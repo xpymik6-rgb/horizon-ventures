@@ -499,6 +499,7 @@ function resetStats() {
   PROF = PROF0(); saveProf();
   DR = DR0(); saveDr();
   PG = PG0(); savePg();
+  MD = []; saveMd();
   if (M) { M.stats = {}; mSave(); }
   save();
 }
@@ -637,6 +638,23 @@ function trk(e, x) {
   } catch (e2) {}
 }
 function pgDrill(ok) { const d = pgToday(); d[1]++; if (ok) d[2]++; pgTrim(); savePg(); }
+// решение за столом: в счёт дня [3] сколько решений, [4] сколько без неточностей
+function pgDec(ok) { const d = pgToday(); d[3] = (d[3] || 0) + 1; if (ok) d[4] = (d[4] || 0) + 1; pgTrim(); savePg(); }
+// ---------- Ошибки за столами (кроме «один на один»: у него свой архив раздач) ----------
+// решение коротко: [день, стол, улица 0..3, надо ли доплачивать, мой ход 0 фолд/1 пассивно/2 агрессивно,
+//   доли стратегии по трём ходам, доля моего хода у стратегии, размер 0 нет/1 верный/2 мельче/3 крупнее, позиция, с подсказкой]
+let MD = null;
+const MDK = 'poker-mdec-v1', MDST = ['preflop', 'flop', 'turn', 'river'], mdR = x => Math.round(x * 100) / 100;
+const mdOk = x => Array.isArray(x) && x.length === 12 && !!PGN[x[1]] && x[2] >= 0 && x[2] <= 3;
+function loadMd() { MD = []; if (!DOM) return; try { const v = JSON.parse(localStorage.getItem(MDK) || '[]'); if (Array.isArray(v)) MD = v.filter(mdOk); } catch (e) {} }
+function saveMd() { if (!DOM || !MD) return; try { localStorage.setItem(MDK, JSON.stringify(MD)); } catch (e) {} }
+function mdNote(d, opts) {
+  if (!MD) loadMd();
+  const ex = [0, 0, 0]; opts.forEach(o => ex[CAT(o.t)] += o.f);
+  MD.push([pgDay(), mPgKey(), MDST.indexOf(d.s), d.need != null ? 1 : 0, CAT(d.t), mdR(ex[0]), mdR(ex[1]), mdR(ex[2]), mdR(d.f), d.sz ? (d.sz.ok ? 1 : d.sz.big ? 3 : 2) : 0, d.pos || '', d.hint ? 1 : 0]);
+  if (MD.length > 4000) MD.splice(0, MD.length - 4000);
+  saveMd();
+}
 function pgTrim() { const ks = Object.keys(PG.days).sort(); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete PG.days[k]); }
 const pgDone = d => d && d[0] + d[1] >= PGOAL;
 // серия: дни подряд с выполненным заданием; сегодняшний день засчитывается, когда задание сделано
@@ -672,6 +690,13 @@ function progView() {
   const d = pgToday(), done = d[0] + d[1], st = pgStreak();
   let h = `<h3 style="margin:4px 0">Задание дня</h3><p class="lead" style="margin:2px 0">${done >= PGOAL ? '<span class="mk g">✓</span> Выполнено. ' : ''}Сыграно раздач: <b>${d[0]}</b>, решено в тренажёре: <b>${d[1]}</b>${d[1] ? ` (верно ${Math.round(d[2] / d[1] * 100)}%)` : ''}. Цель — ${PGOAL} в сумме.</p>`;
   h += `<div class="pgbar"><i style="width:${Math.min(100, done / PGOAL * 100)}%"></i></div>`;
+  if (d[3]) {
+    let prev = null; const t0 = Date.now();
+    for (let i = 1; i < 60 && !prev; i++) { const dd = PG.days[pgDay(t0 - i * 864e5)]; if (dd && dd[3] >= 10) prev = dd; }
+    const a = Math.round((d[4] || 0) / d[3] * 100), b = prev ? Math.round((prev[4] || 0) / prev[3] * 100) : null;
+    const cmp = b == null ? '' : ` · в прошлый игровой день ${b}%` + (d[3] < 10 ? '' : a > b ? ', сегодня лучше' : a < b ? ', сегодня хуже: не спеши с решениями' : ', так же');
+    h += `<p class="lead" style="margin:2px 0">Решений за столом сегодня: <b>${d[3]}</b>, без неточностей <b>${a}%</b>${cmp}.</p>`;
+  }
   h += `<p class="mut" style="margin:2px 0">Серия: <b>${st} ${pl(st, 'день', 'дня', 'дней')} подряд</b> · лучшая: ${pgBest()}. Пропуск дня обнуляет серию.</p><div class="pgd">`;
   const t = Date.now();
   for (let i = 13; i >= 0; i--) { const k = pgDay(t - i * 864e5), dd = PG.days[k]; h += `<span class="${pgDone(dd) ? 'y' : ''}${i === 0 ? ' h' : ''}" title="${k}">${+k.slice(8)}</span>`; }
@@ -1169,6 +1194,7 @@ function grade(t, to) {
   if (!S.acc2) S.acc2 = { h: [0, 0], b: [0, 0] };
   S.acc.total++; S.acc2[k][1]++;
   if (f >= .12) { S.acc.good++; S.acc2[k][0]++; }
+  pgDec(f >= .12);
   const call = Math.min(cur() - S.bets[0], S.stacks[0]), over = cur() - S.bets[0] - call;
   const fin = potTotal() - over + call; // банк после моего колла
   let loss = null, need = null;
@@ -1731,26 +1757,68 @@ function handView(i) {
 }
 const SPOTS = [['preflop', 1, 'До флопа, когда тебе нужно доплатить'], ['preflop', 0, 'До флопа, когда можно не доплачивать'], ['flop', 1, 'Флоп, тебе поставили'], ['flop', 0, 'Флоп, ставки нет'], ['turn', 1, 'Тёрн, тебе поставили'], ['turn', 0, 'Тёрн, ставки нет'], ['river', 1, 'Ривер, тебе поставили'], ['river', 0, 'Ривер, ставки нет']];
 const CN = [['Фолд', 'сбрасываешь'], ['Чек/колл', 'играешь пассивно (чек или колл)'], ['Ставка/рейз', 'ставишь или повышаешь']];
+// какие столы есть в разборе ошибок и какой показать
 function leaksView() {
-  const all = HIST.flatMap(r => r.dec);
-  if (!all.length) return '<p class="mut">Сыграй несколько раздач: здесь появится, где твоя игра отличается от стратегии.</p>';
-  const MIN = 20, leaks = [];
-  let body = '';
+  if (!MD) loadMd();
+  const modes = [...(HIST.length ? ['hu'] : []), ...Object.keys(PGN).filter(m => m !== 'hu' && MD.some(x => x[1] === m))];
+  if (!modes.length) return leaksHu();
+  const def = TB === 2 ? 'hu' : M ? mPgKey() : 'hu', sel = modes.includes(SH.lm) ? SH.lm : modes.includes(def) ? def : modes[0];
+  const seg = modes.length > 1 ? `<div class="seg" role="group" aria-label="Стол" style="flex-wrap:wrap;margin-bottom:8px">${modes.map(m => `<button data-lm="${m}" aria-pressed="${m === sel}">${PGN[m]}</button>`).join('')}</div>` : `<p class="mut" style="margin:2px 0 8px">${PGN[sel]}</p>`;
+  return seg + (sel === 'hu' ? leaksHu() : leaksM(sel));
+}
+// отличие от стратегии настоящее, а не случайное: не меньше 12 пунктов и больше разброса на таком числе решений (2,5 сигмы)
+const lkReal = (a, b, n) => Math.abs(a - b) >= Math.max(.12, 2.5 * Math.sqrt(Math.max(b * (1 - b), .04) / n));
+// сравнение со стратегией по ситуациям: all — решения { s улица, face надо доплачивать, c мой ход, ex доли стратегии }
+function lkSpots(all, MIN) {
+  const leaks = []; let body = '';
   for (const [s, face, title] of SPOTS) {
     const ds = all.filter(d => d.s === s && d.face === !!face);
     if (!ds.length) continue;
     const me = [0, 0, 0], ex = [0, 0, 0];
     ds.forEach(d => { me[d.c]++; d.ex.forEach((v, j) => ex[j] += v); });
     const n = ds.length;
-    let rows = '';
+    let rows = '', top = null;
     for (let j = 0; j < 3; j++) {
       if (face === 0 && j === 0) continue; // без ставки сбрасывать нечего
       const a = me[j] / n, b = ex[j] / n;
       rows += `<span>${CN[j][0]}</span><div><div class="bar"><i style="width:${Math.round(a * 100)}%"></i></div><div class="bar s" style="margin-top:3px"><i style="width:${Math.round(b * 100)}%"></i></div></div><span>${Math.round(a * 100)}%<br><span class="mut">${Math.round(b * 100)}%</span></span>`;
-      if (n >= MIN && Math.abs(a - b) >= .12) leaks.push({ w: Math.abs(a - b) * Math.sqrt(n), t: `${title}: ты ${CN[j][1]} в <b>${Math.round(a * 100)}%</b> случаев, стратегия в <b>${Math.round(b * 100)}%</b>. ${a > b ? 'Делай это реже.' : 'Делай это чаще.'}` });
+      // в одной ситуации показываем одну, самую заметную разницу (иначе «реже чек» и «чаще ставь» займут две строки)
+      if (n >= MIN && lkReal(a, b, n) && (!top || Math.abs(a - b) > top.d)) top = { d: Math.abs(a - b), w: Math.abs(a - b) * Math.sqrt(n), t: `${title}: ты ${CN[j][1]} в <b>${Math.round(a * 100)}%</b> случаев, стратегия в <b>${Math.round(b * 100)}%</b>. ${a > b ? 'Делай это реже.' : 'Делай это чаще.'}` };
     }
+    if (top) leaks.push(top);
     body += `<div class="lk"><h3>${title} <span class="mut">· ${n} ${pl(n, 'решение', 'решения', 'решений')}${n < MIN ? ', мало данных' : ''}</span></h3><div class="cmp">${rows}</div></div>`;
   }
+  return { body, leaks };
+}
+// разбор ошибок за столом на 4–9 игроков, в Spin & Go и турнирах
+function leaksM(m) {
+  const rs = MD.filter(x => x[1] === m), MIN = 20, n = rs.length;
+  const { body, leaks } = lkSpots(rs.map(x => ({ s: MDST[x[2]], face: !!x[3], c: x[4], ex: [x[5], x[6], x[7]] })), MIN);
+  const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '—', ok = rs.filter(x => x[8] >= .12).length, nh = rs.filter(x => !x[11]), okh = nh.filter(x => x[8] >= .12).length;
+  let h = `<button class="big hot trn" data-ck="1">Проверь себя: 5 решений</button><p class="lead">Решений за этим столом: <b>${n}</b> · без неточностей <b>${pc(ok, n)}</b>${nh.length && nh.length < n ? ` · без подсказки ${pc(okh, nh.length)}` : ''}.</p>`;
+  // до флопа по местам: как часто ты играешь руку (не сбрасываешь) и как часто её играет стратегия
+  const pre = rs.filter(x => x[2] === 0 && x[10]), byP = {};
+  pre.forEach(x => { const v = byP[x[10]] || (byP[x[10]] = [0, 0, 0]); v[0]++; if (x[4] > 0) v[1]++; v[2] += x[6] + x[7]; });
+  let prow = '';
+  for (const p of ['UTG', 'UTG+1', 'MP', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']) {
+    const v = byP[p]; if (!v) continue;
+    const a = v[1] / v[0], b = Math.min(1, v[2] / v[0]);
+    prow += `<span>${p}</span><div><div class="bar"><i style="width:${Math.round(a * 100)}%"></i></div><div class="bar s" style="margin-top:3px"><i style="width:${Math.round(b * 100)}%"></i></div></div><span>${Math.round(a * 100)}%<br><span class="mut">${Math.round(b * 100)}%</span></span>`;
+    if (v[0] >= 15 && lkReal(a, b, v[0])) leaks.push({ w: Math.abs(a - b) * Math.sqrt(v[0]), t: `До флопа с места ${p} (${(POSRU[p] || p).split(':')[0]}): ты играешь руку в <b>${Math.round(a * 100)}%</b> случаев, стратегия в <b>${Math.round(b * 100)}%</b>. ${a > b ? 'Сбрасывай чаще: слабые руки отсюда теряют фишки.' : 'Играй чаще: так ты отдаёшь банк без борьбы.'}` });
+  }
+  const szD = rs.filter(x => x[9]), szB = szD.filter(x => x[9] >= 2), big = szB.filter(x => x[9] === 3).length;
+  if (szD.length) h += `<p class="lead">Размер ставок и рейзов не совпал со стратегией: <b>${szB.length}</b> из ${szD.length}${szB.length ? (big * 2 >= szB.length ? ', чаще ставишь крупнее' : ', чаще ставишь мельче') : ''}.</p>`;
+  if (szD.length >= MIN && szB.length / szD.length >= .3) leaks.push({ w: szB.length / szD.length * Math.sqrt(szD.length), t: `Размер ставки: в ${Math.round(szB.length / szD.length * 100)}% твоих ставок и рейзов он не тот, что у стратегии. ${big * 2 >= szB.length ? 'Ставь мельче.' : 'Ставь крупнее.'}` });
+  leaks.sort((x, y) => y.w - x.w);
+  h += leaks.length ? `<h3 style="margin:14px 0 4px">Главное, что подтянуть</h3>${leaks.slice(0, 3).map(l => `<p class="lead">• ${l.t}</p>`).join('')}` : `<p class="mut">Ошибка показывается, когда в одной ситуации набралось 15–20 решений и ты отличаешься от стратегии на 12+ пунктов. Пока такого нет.</p>`;
+  if (prow) h += `<div class="lk"><h3>До флопа по местам за столом <span class="mut">· ${pre.length} ${pl(pre.length, 'решение', 'решения', 'решений')}</span></h3><div class="cmp">${prow}</div></div>`;
+  return h + `<p class="mut">Верхняя полоска: ты, нижняя серая: стратегия в тех же ситуациях. Считаются решения с момента появления этого раздела.</p>` + body;
+}
+// разбор ошибок игры один на один (по архиву раздач)
+function leaksHu() {
+  const all = HIST.flatMap(r => r.dec);
+  if (!all.length) return '<p class="mut">Сыграй несколько раздач: здесь появится, где твоя игра отличается от стратегии.</p>';
+  const MIN = 20, { body, leaks } = lkSpots(all, MIN);
   const lossD = all.filter(d => d.loss >= .3), lossSum = lossD.reduce((x, d) => x + d.loss, 0);
   const a2 = S.acc2 || { h: [0, 0], b: [0, 0] }, pc = x => x[1] ? Math.round(x[0] / x[1] * 100) + '%' : '—';
   let h = `<p class="lead">Точность с подсказкой: <b>${pc(a2.h)}</b> (${a2.h[1]} ${pl(a2.h[1], 'ход', 'хода', 'ходов')}) · без подсказки: <b>${pc(a2.b)}</b> (${a2.b[1]} ${pl(a2.b[1], 'ход', 'хода', 'ходов')}). Настоящий уровень показывает игра без подсказки.</p>`;
@@ -2199,8 +2267,8 @@ function pfAnswer(j) {
 }
 // ---------- Сохранить и загрузить: вся история, досье и тренажёр одним файлом ----------
 function exportData() {
-  if (!PROF) loadProf(); if (!DR) loadDr(); if (!PG) loadPg();
-  const data = { app: 'poker-solver', v: 1, saved: new Date().toISOString(), hist: HIST, prof: PROF, drill: DR, prog: PG, stats: { score: S.score, games: S.games, acc: S.acc, acc2: S.acc2, gameNo: S.gameNo }, lvl: S.lvl };
+  if (!PROF) loadProf(); if (!DR) loadDr(); if (!PG) loadPg(); if (!MD) loadMd();
+  const data = { app: 'poker-solver', v: 1, saved: new Date().toISOString(), hist: HIST, prof: PROF, drill: DR, prog: PG, mdec: MD, stats: { score: S.score, games: S.games, acc: S.acc, acc2: S.acc2, gameNo: S.gameNo }, lvl: S.lvl };
   const name = `poker-${new Date().toISOString().slice(0, 10)}.json`, blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   // В приложении для Android файл кладёт само приложение, в папку «Загрузки»
   if (window.PokerApp && PokerApp.save) { PokerApp.save(name, JSON.stringify(data)); return; }
@@ -2217,6 +2285,7 @@ function importData(txt) {
   if (v.prof && v.prof.ft) { PROF = Object.assign(PROF0(), v.prof); saveProf(); }
   if (v.drill && v.drill.n != null) { DR = Object.assign(DR0(), v.drill); saveDr(); }
   if (v.prog && Array.isArray(v.prog.h) && v.prog.days && typeof v.prog.days === 'object') { PG = Object.assign(PG0(), { h: v.prog.h.filter(x => Array.isArray(x) && x.length === 4 && typeof x[3] === 'number' && PGN[x[1]]).slice(-5000), days: v.prog.days, les: v.prog.les && typeof v.prog.les === 'object' ? v.prog.les : {} }); savePg(); }
+  if (Array.isArray(v.mdec)) { MD = v.mdec.filter(mdOk).slice(-4000); saveMd(); }
   const st = v.stats || {}, num = x => Array.isArray(x) && x.every(y => typeof y === 'number');
   if (num(st.score)) S.score = st.score; if (num(st.games)) S.games = st.games;
   if (st.acc && typeof st.acc.total === 'number') S.acc = st.acc; if (st.acc2 && num(st.acc2.h) && num(st.acc2.b)) S.acc2 = st.acc2;
@@ -2743,6 +2812,7 @@ function mGrade(t, to) {
   const { opts, eq, icm } = mPol(0), s = M.seats[0];
   const f = opts.filter(o => o.t === t).reduce((a, o) => a + o.f, 0);
   const st = mSt(); st.t++; if (f >= .12) st.g++;
+  pgDec(f >= .12);
   const call = Math.min(mCur() - s.bet, s.st), mx = s.bet + s.st;
   const toC = t === 'raise' ? Math.round(clamp(to ?? mMinTo(0), mMinTo(0), mx)) : undefined;
   const base = M.street === 'preflop' ? 0 : mCur();
@@ -2752,6 +2822,7 @@ function mGrade(t, to) {
     icm: icm && icm.p >= .02 ? [Math.round(icm.chip * 100), Math.round(icm.need * 100), icm.beh || 0] : null };
   if (sz && !sz.ok && f >= .12) mLog(`Размер: у тебя ${d.lbl.toLowerCase()}, стратегия чаще: ${sz.rec.toLowerCase()}.`, 'bad');
   if (f < .12) mLog(`Неточность: стратегия так играет в ${Math.round(f * 100)}% случаев. Чаще всего здесь: ${mOptLabel(0, opts[0]).toLowerCase()} (${Math.round(opts[0].f * 100)}%).`, 'bad');
+  mdNote(d, opts);
   M.dec.push(d); M.lastDec = d;
 }
 
@@ -3043,6 +3114,7 @@ function start(d) {
     const top = () => { $('sheet').querySelector('.sh-in').scrollTop = 0; };
     if (b.dataset.tab) { trk('tab', b.dataset.tab); SH.view = b.dataset.tab; SH.msg = ''; if (b.dataset.tab === 'prog') SH.pmDef = TB === 2 ? 'hu' : M ? mPgKey() : 't' + TB; renderSheet(); }
     else if (b.dataset.pm) { SH.pm = b.dataset.pm; renderSheet(); }
+    else if (b.dataset.lm) { SH.lm = b.dataset.lm; renderSheet(); }
     else if (b.dataset.ls != null) { SH.view = 'lesson'; SH.li = +b.dataset.ls; SH.la = []; renderSheet(); top(); }
     else if (b.dataset.lq) { const [k, j] = b.dataset.lq.split(':').map(Number); lessonAnswer(k, j); renderSheet(); }
     else if (b.dataset.gc != null && SH.view === 'grid') { SH.g.c = SH.g.c === +b.dataset.gc ? -1 : +b.dataset.gc; renderSheet(); }
