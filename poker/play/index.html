@@ -270,7 +270,7 @@ header h1{display:none}header{margin-bottom:4px}#info{font-size:12px}
 .seg.sm button{min-height:38px;flex:0 1 auto;padding:0 12px;font-size:14px}
 .sheet.hello .tabs{visibility:hidden}
 .sheet .hl{display:block}.hl{font-size:16px;line-height:1.5}.hl .qz button{font-size:16px}
-.meq{margin:10px auto 4px;max-width:460px;width:100%;font-size:14px}.meq .lead{margin:0 0 6px}.meq .eqn{font:600 30px/1 var(--serif);color:var(--cream)}.meq .eqb{height:8px;border-radius:4px;background:#ffffff14;overflow:hidden;margin:4px 0 8px}.meq .eqb i{display:block;height:100%;background:linear-gradient(90deg,#2f8a68,#c9a45c)}.meq p{margin:0 0 4px}
+.meqs{max-width:460px;width:100%;margin:0 auto;box-sizing:border-box;font-size:13px;line-height:1.35;color:var(--mut);text-align:center;padding:5px 10px;border-radius:8px;border:0;font-family:inherit;cursor:pointer;background:linear-gradient(90deg,#2f8a6840 var(--p),#ffffff0a var(--p))}.meqs b{color:var(--cream);font-weight:600}.meq{scroll-margin-top:10px;margin:10px auto 4px;max-width:460px;width:100%;font-size:14px}.meq .lead{margin:0 0 6px}.meq .eqn{font:600 30px/1 var(--serif);color:var(--cream)}.meq .eqb{height:8px;border-radius:4px;background:#ffffff14;overflow:hidden;margin:4px 0 8px}.meq .eqb i{display:block;height:100%;background:linear-gradient(90deg,#2f8a68,#c9a45c)}.meq p{margin:0 0 4px}
 .mch{margin:10px auto 4px;max-width:460px;width:100%}.mch .lead{margin:0 0 6px;font-size:14px}.mch .glg{font-size:12px;gap:4px 10px;margin:0 0 6px}.mch .grid{gap:1px}.mch .gc{font-size:clamp(7px,2vw,10px);pointer-events:none}.mch .gc i{display:none}.mch .gc.sel{outline-width:3px}
 </style>
 </head>
@@ -3133,9 +3133,19 @@ function mEqInfo() {
 function mEqDraw() {
   const el = $('mEqB'); if (!el) return;
   const x = mEqInfo();
-  if (!x) { el.hidden = true; el.dataset.k = ''; return; }
+  // короткая строка над кнопками: панель кнопок на телефоне прилипает к низу экрана, строка всегда на виду
+  const ctl = $('ctl'); let sv = ctl && ctl.querySelector ? ctl.querySelector('#mEqS') : null;
+  if (!x) { el.hidden = true; el.dataset.k = ''; if (sv) sv.remove(); return; }
   M._eqOk = M.handNo + M.street;
   const pc = v => Math.round(v * 100) + '%', key = [M.handNo, M.street, pc(x.e), x.ko, x.outs, x.call, x.pt].join('|');
+  if (ctl && ctl.insertBefore) {
+    if (!sv) { sv = document.createElement('button'); sv.id = 'mEqS'; sv.className = 'meqs'; sv.type = 'button'; sv.onclick = () => $('mEqB').scrollIntoView({ behavior: 'smooth', block: 'start' }); ctl.insertBefore(sv, ctl.firstChild); }
+    const pp = [`Шанс выиграть <b>${pc(x.e)}</b>`];
+    if (x.outs) pp.push(`аутов <b>${x.outs}</b>${x.two ? ', к риверу <b>' + pc(x.two) + '</b>' : ': <b>' + pc(x.one) + '</b>'}`);
+    if (x.call > 0) pp.push(`колл окупается от <b>${pc(x.need)}</b>${x.e >= x.need + .05 ? ', хватает' : x.e < x.need - .05 ? ', мало' : ', на грани'}`);
+    const sh = pp.join(' · ');
+    if (sv.dataset.h !== sh) { sv.dataset.h = sh; sv.innerHTML = sh; sv.style.setProperty('--p', Math.max(1, Math.round(x.e * 100)) + '%'); sv.setAttribute('aria-label', sv.textContent + '. Подробнее ниже'); }
+  }
   if (el.dataset.k === key && !el.hidden) return;
   el.dataset.k = key; el.hidden = false;
   let t = `<p class="lead"><b>Шанс выиграть</b> <span class="eqn">${pc(x.e)}</span> <span class="mut">против ${x.ko === 1 ? 'соперника' : x.ko + ' соперников'}, с учётом того, как ${x.ko === 1 ? 'он играл' : 'они играли'} в этой раздаче</span></p><div class="eqb" aria-hidden="true"><i style="width:${Math.max(1, Math.round(x.e * 100))}%"></i></div>`;
