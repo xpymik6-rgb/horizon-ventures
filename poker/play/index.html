@@ -269,7 +269,8 @@ header h1{display:none}header{margin-bottom:4px}#info{font-size:12px}
 .rpin button{flex:1}
 .seg.sm button{min-height:38px;flex:0 1 auto;padding:0 12px;font-size:14px}
 .sheet.hello .tabs{visibility:hidden}
-.hl{font-size:16px;line-height:1.5}.hl .qz button{font-size:16px}
+.sheet .hl{display:block}.hl{font-size:16px;line-height:1.5}.hl .qz button{font-size:16px}
+.meq{margin:10px auto 4px;max-width:460px;width:100%;font-size:14px}.meq .lead{margin:0 0 6px}.meq .eqn{font:600 30px/1 var(--serif);color:var(--cream)}.meq .eqb{height:8px;border-radius:4px;background:#ffffff14;overflow:hidden;margin:4px 0 8px}.meq .eqb i{display:block;height:100%;background:linear-gradient(90deg,#2f8a68,#c9a45c)}.meq p{margin:0 0 4px}
 .mch{margin:10px auto 4px;max-width:460px;width:100%}.mch .lead{margin:0 0 6px;font-size:14px}.mch .glg{font-size:12px;gap:4px 10px;margin:0 0 6px}.mch .grid{gap:1px}.mch .gc{font-size:clamp(7px,2vw,10px);pointer-events:none}.mch .gc i{display:none}.mch .gc.sel{outline-width:3px}
 </style>
 </head>
@@ -312,6 +313,7 @@ header h1{display:none}header{margin-bottom:4px}#info{font-size:12px}
   <div class="mmid"><div class="pot" id="mPot">Банк 0</div><div class="cards" id="mBoard"></div><div id="mRes"></div></div>
 </section>
 <section class="ctl" id="ctl" aria-live="polite"></section>
+<div class="meq" id="mEqB" hidden></div>
 <div class="mch" id="mCh" hidden></div>
 </main>
 <aside class="rgt">
@@ -365,6 +367,7 @@ header h1{display:none}header{margin-bottom:4px}#info{font-size:12px}
   <div class="box">
     <h2>За столом</h2>
     <label class="opt2"><input type="checkbox" id="chLive"> <span>Шпаргалка до флопа под столом <span class="mut">(столы на 3–9)</span></span></label>
+    <label class="opt2"><input type="checkbox" id="eqLive"> <span>Шанс выиграть и ауты после флопа под столом <span class="mut">(столы, Spin и турниры)</span></span></label>
   </div>
   <div class="box" id="musBox">
     <h2>Музыка</h2>
@@ -467,9 +470,9 @@ let S, GEN = 0;
 // уровень соперника: 0 новичок, 1 любитель, 2 солвер (по умолчанию)
 // скорость соперников (0 — обычно, 1 — быстро) и «после фолда сразу следующая раздача»
 // AUTOPK — после раздачи сразу открывать карты соперников, AUTORAB — сразу докручивать стол до ривера
-let SPD = 0, AUTONX = false, AUTOPK = false, AUTORAB = false, CHLIVE = true, MLV = 3;
-function prefLoad() { if (!DOM) return; try { SPD = clamp(+localStorage.getItem('poker-speed') || 0, 0, 2); AUTONX = localStorage.getItem('poker-autonext') === '1'; AUTOPK = localStorage.getItem('poker-autopk') === '1'; AUTORAB = localStorage.getItem('poker-autorab') === '1'; CHLIVE = localStorage.getItem('poker-chlive') !== '0'; const ml = localStorage.getItem('poker-mlv'); MLV = ml != null ? clamp(+ml, 0, 3) : [0, 1, 3][lvlSaved()]; } catch (e) {} }
-function prefSave() { if (!DOM) return; try { localStorage.setItem('poker-speed', String(SPD)); localStorage.setItem('poker-autonext', AUTONX ? '1' : '0'); localStorage.setItem('poker-autopk', AUTOPK ? '1' : '0'); localStorage.setItem('poker-autorab', AUTORAB ? '1' : '0'); localStorage.setItem('poker-chlive', CHLIVE ? '1' : '0'); } catch (e) {} }
+let SPD = 0, AUTONX = false, AUTOPK = false, AUTORAB = false, CHLIVE = true, EQLIVE = true, MLV = 3;
+function prefLoad() { if (!DOM) return; try { SPD = clamp(+localStorage.getItem('poker-speed') || 0, 0, 2); AUTONX = localStorage.getItem('poker-autonext') === '1'; AUTOPK = localStorage.getItem('poker-autopk') === '1'; AUTORAB = localStorage.getItem('poker-autorab') === '1'; CHLIVE = localStorage.getItem('poker-chlive') !== '0'; EQLIVE = localStorage.getItem('poker-eqlive') !== '0'; const ml = localStorage.getItem('poker-mlv'); MLV = ml != null ? clamp(+ml, 0, 3) : [0, 1, 3][lvlSaved()]; } catch (e) {} }
+function prefSave() { if (!DOM) return; try { localStorage.setItem('poker-speed', String(SPD)); localStorage.setItem('poker-autonext', AUTONX ? '1' : '0'); localStorage.setItem('poker-autopk', AUTOPK ? '1' : '0'); localStorage.setItem('poker-autorab', AUTORAB ? '1' : '0'); localStorage.setItem('poker-chlive', CHLIVE ? '1' : '0'); localStorage.setItem('poker-eqlive', EQLIVE ? '1' : '0'); } catch (e) {} }
 // скорость: 0 — обычно, 1 — быстро (вдвое быстрее), 2 — очень быстро
 const wait = (a, b) => SPD === 2 ? 110 + Math.random() * 120 : SPD === 1 ? (a + Math.random() * b) * 0.5 : a + Math.random() * b;
 const spdMs = (n, f) => SPD === 2 ? f : SPD === 1 ? Math.round((n + f) / 2) : n;
@@ -668,7 +671,7 @@ function saveMd() { if (!DOM || !MD) return; try { localStorage.setItem(MDK, JSO
 function mdNote(d, opts) {
   if (!MD) loadMd();
   const ex = [0, 0, 0]; opts.forEach(o => ex[CAT(o.t)] += o.f);
-  MD.push([pgDay(), mPgKey(), MDST.indexOf(d.s), d.need != null ? 1 : 0, CAT(d.t), mdR(ex[0]), mdR(ex[1]), mdR(ex[2]), mdR(d.f), d.sz ? (d.sz.ok ? 1 : d.sz.big ? 3 : 2) : 0, d.pos || '', (d.hint ? 1 : 0) | (d.chs ? 2 : 0)]);
+  MD.push([pgDay(), mPgKey(), MDST.indexOf(d.s), d.need != null ? 1 : 0, CAT(d.t), mdR(ex[0]), mdR(ex[1]), mdR(ex[2]), mdR(d.f), d.sz ? (d.sz.ok ? 1 : d.sz.big ? 3 : 2) : 0, d.pos || '', (d.hint ? 1 : 0) | (d.chs ? 2 : 0) | (d.eqs ? 4 : 0)]);
   if (MD.length > 4000) MD.splice(0, MD.length - 4000);
   saveMd();
 }
@@ -1624,7 +1627,7 @@ function render() {
   $('tblBox').innerHTML = tblSeg() + `<p class="mut" style="margin:8px 0 0">${TB === 3 ? `Spin & Go: трое по ${SPN0} фишек (25 блайндов), блайнды растут каждые ${SPH} раздач, играем до одного победителя. Здесь решают олл-ины и короткий стек.` : TB > 10 ? `Турнир на ${TB - 10}: у всех по ${TRN0} фишек (75 блайндов), блайнды растут каждые ${TRH} раздач, выбывшие не возвращаются, играем до одного победителя. Призовые места: ${TB === 19 ? 'первые три' : 'первые два'}.` : TB > 2 ? 'Кеш-стол на ' + TB + ': стеки по 100 блайндов, позиции подписаны у мест. Таблицы солвера, утечки и тренажёр пока для игры один на один.' : 'Один на один: до флопа соперник играет по точным таблицам солвера.'}</p>`
     + `<p class="mut" style="margin:12px 0 6px">Скорость соперников</p><div class="seg" role="group" aria-label="Скорость соперников"><button data-spd="0" aria-pressed="${SPD === 0}">Обычно</button><button data-spd="1" aria-pressed="${SPD === 1}">Быстро</button><button data-spd="2" aria-pressed="${SPD === 2}">Очень быстро</button></div>`
     ;
-  $('autoNx').checked = AUTONX; $('autoPk').checked = AUTOPK; $('autoRab').checked = AUTORAB; $('chLive').checked = CHLIVE; if (TB < 3) $('mCh').hidden = true;
+  $('autoNx').checked = AUTONX; $('autoPk').checked = AUTOPK; $('autoRab').checked = AUTORAB; $('chLive').checked = CHLIVE; $('eqLive').checked = EQLIVE; if (TB < 3) { $('mCh').hidden = true; $('mEqB').hidden = true; }
   if (TB > 2) { const sb = $('snd'); if (sb) sb.setAttribute('aria-pressed', Snd.on ? 'true' : 'false'); musUi(); return renderM(); }
   $('hintBox').querySelector('h2').textContent = 'Подсказка солвера';
   const inHand = S.street !== 'idle' && S.handNo > 0;
@@ -1825,6 +1828,8 @@ function leaksM(m) {
   // шпаргалка под столом: точность первого решения до флопа, когда она была перед глазами и когда нет
   const p0 = rs.filter(x => x[2] === 0), wc = p0.filter(x => x[11] & 2), nc = p0.filter(x => !(x[11] & 2)), okc = a => a.filter(x => x[8] >= .12).length;
   if (wc.length) h += `<p class="lead">До флопа со шпаргалкой под столом: без неточностей <b>${pc(okc(wc), wc.length)}</b> (${wc.length}) · без неё <b>${pc(okc(nc), nc.length)}</b> (${nc.length}).${wc.length >= 100 && nc.length < 50 ? ' Проверь, запомнил ли таблицу: выключи шпаргалку в настройках на сотню раздач и сравни цифры.' : ''}</p>`;
+  const p1 = rs.filter(x => x[2] > 0), we = p1.filter(x => x[11] & 4), ne = p1.filter(x => !(x[11] & 4));
+  if (we.length) h += `<p class="lead">После флопа с шансом и аутами под столом: без неточностей <b>${pc(okc(we), we.length)}</b> (${we.length}) · без них <b>${pc(okc(ne), ne.length)}</b> (${ne.length}).${we.length >= 100 && ne.length < 50 ? ' Проверь, научился ли считать сам: выключи шанс в настройках на сотню раздач и сравни цифры.' : ''}</p>`;
   // до флопа по местам: как часто ты играешь руку (не сбрасываешь) и как часто её играет стратегия
   const pre = rs.filter(x => x[2] === 0 && x[10]), byP = {};
   pre.forEach(x => { const v = byP[x[10]] || (byP[x[10]] = [0, 0, 0]); v[0]++; if (x[4] > 0) v[1]++; v[2] += x[6] + x[7]; });
@@ -2241,7 +2246,7 @@ function pfWhy(q, f, acts, sp) {
   if (b.length < 5 && cat < 4) { const used = new Set([...h, ...b]); for (let c = 0; c < 52; c++) if (!used.has(c) && Math.floor(ev([...h, ...b, c]) / P5) >= 4) outs++; }
   const best = acts.map((a, j) => [a, f[j]]).sort((x, y) => y[1] - x[1])[0][0];
   const agg = /^B|^R$/.test(best), river = b.length === 5;
-  const outsTxt = outs ? ` Аутов, которые дают стрит или флеш: <b>${outs}</b>. По правилу 2 и 4 это примерно ${outs * 2}% собрать на следующей карте${b.length === 3 ? ` и около ${Math.min(outs * 4, 60)}% к риверу, если увидишь обе карты` : ''}.` : '';
+  const outsTxt = outs ? ` Аутов, которые дают стрит, флеш или сильнее: <b>${outs}</b>. По правилу 2 и 4 это примерно ${outs * 2}% собрать на следующей карте${b.length === 3 ? ` и около ${Math.min(outs * 4, 60)}% к риверу, если увидишь обе карты` : ''}.` : '';
   if (agg) {
     if (strong) out.push(`Сильная рука, поэтому ставка за деньги: худшие руки (пары слабее, дро) ещё платят, и банк растёт, пока ты впереди.${best === 'R' ? ' Рейз против ставки делает банк больше сразу.' : ''}`);
     else if (draw && !river) out.push(`Это полублеф: ставка выигрывает двумя путями. Соперник может сбросить сразу, а если заплатит, у тебя остаются ауты.${outsTxt}`);
@@ -2944,7 +2949,7 @@ function mGrade(t, to) {
   const base = M.street === 'preflop' ? 0 : mCur();
   const sz = t === 'raise' ? sizeCmp(toC, opts.filter(o => o.t === 'raise').map(o => [o.to, mOptLabel(0, o)]), base, mx) : null;
   const d = { s: M.street, t, lbl: mOptLabel(0, { t, to: toC }), f, top: opts.slice(0, 3).map(o => [mOptLabel(0, o), o.f]), eq, pc: M.street === 'preflop' ? mr(s.hole) : null,
-    need: call > 0 ? call / (mPot() + call) : null, loss: null, hint: RPX || !!S.showHint, chs: !RPX && M._chOk === M.handNo && M.street === 'preflop' && !M.hist.some(h => h.s === 'preflop' && h.p === 0), sz, pos: mPos(0), ko: M.seats.filter((o, j) => j && !o.f).length,
+    need: call > 0 ? call / (mPot() + call) : null, loss: null, hint: RPX || !!S.showHint, chs: !RPX && M._chOk === M.handNo && M.street === 'preflop' && !M.hist.some(h => h.s === 'preflop' && h.p === 0), eqs: !RPX && M._eqOk === M.handNo + M.street, sz, pos: mPos(0), ko: M.seats.filter((o, j) => j && !o.f).length,
     icm: icm && icm.p >= .02 ? [Math.round(icm.chip * 100), Math.round(icm.need * 100), icm.beh || 0] : null, hf: hf || '' };
   if (sz && !sz.ok && f >= .12) mLog(`Размер: у тебя ${d.lbl.toLowerCase()}, стратегия чаще: ${sz.rec.toLowerCase()}.`, 'bad');
   if (f < .12) mLog(`Неточность: стратегия так играет в ${Math.round(f * 100)}% случаев. Чаще всего здесь: ${mOptLabel(0, opts[0]).toLowerCase()} (${Math.round(opts[0].f * 100)}%).`, 'bad');
@@ -3109,6 +3114,35 @@ function mChDraw() {
     h += `<span class="gc${k === x.c ? ' sel' : ''}" style="background:linear-gradient(90deg,${st.join(',')})">${cellName(k).replace(/[so]$/, '')}</span>`;
   });
   el.innerHTML = h + '</div>';
+}
+
+// шанс выиграть, ауты и шансы банка под столом после флопа: по картам на столе и по тому, как соперники играли
+// в этой раздаче (их диапазоны), чужие карты не подсматриваются
+function mEqInfo() {
+  if (!EQLIVE || !M || TB < 3 || M.handNo < 1 || !['flop', 'turn', 'river'].includes(M.street) || M.phase === 'between' || M.phase === 'bust') return null;
+  const me = M.seats[0];
+  if (me.out || me.f || me.hole.length !== 2) return null;
+  const ko = M.seats.filter((o, j) => j && !o.f).length;
+  if (!ko) return null;
+  const h = me.hole, b = M.board, e = mEq(0), cat = Math.floor(ev([...h, ...b]) / P5), U = 52 - 2 - b.length;
+  let outs = 0;
+  if (b.length < 5 && cat < 4) { const used = new Set([...h, ...b]); for (let c = 0; c < 52; c++) if (!used.has(c) && Math.floor(ev([...h, ...b, c]) / P5) >= 4) outs++; }
+  const call = Math.min(mCur() - me.bet, me.st), pt = mPot();
+  return { e, ko, lbl: mHandLbl(mHandFeat(h, b)), outs, one: outs / U, two: b.length === 3 ? 1 - (U - outs) * (U - 1 - outs) / (U * (U - 1)) : 0, call, need: call > 0 ? call / (pt + call) : 0, pt };
+}
+function mEqDraw() {
+  const el = $('mEqB'); if (!el) return;
+  const x = mEqInfo();
+  if (!x) { el.hidden = true; el.dataset.k = ''; return; }
+  M._eqOk = M.handNo + M.street;
+  const pc = v => Math.round(v * 100) + '%', key = [M.handNo, M.street, pc(x.e), x.ko, x.outs, x.call, x.pt].join('|');
+  if (el.dataset.k === key && !el.hidden) return;
+  el.dataset.k = key; el.hidden = false;
+  let t = `<p class="lead"><b>Шанс выиграть</b> <span class="eqn">${pc(x.e)}</span> <span class="mut">против ${x.ko === 1 ? 'соперника' : x.ko + ' соперников'}, с учётом того, как ${x.ko === 1 ? 'он играл' : 'они играли'} в этой раздаче</span></p><div class="eqb" aria-hidden="true"><i style="width:${Math.max(1, Math.round(x.e * 100))}%"></i></div>`;
+  if (x.lbl) t += `<p>У тебя: <b>${x.lbl}</b>.</p>`;
+  if (x.outs) t += `<p>Карт, которые дают стрит, флеш или сильнее: <b>${x.outs}</b>. Придёт на ${M.street === 'flop' ? 'тёрне' : 'ривере'}: <b>${pc(x.one)}</b>${x.two ? `, к риверу: <b>${pc(x.two)}</b>` : ''}.</p>`;
+  if (x.call > 0) t += `<p>Колл ${x.call} в банк ${x.pt + x.call}: окупается, если выигрываешь от <b>${pc(x.need)}</b> раз.${x.e >= x.need + .05 ? ' Шансов хватает.' : x.e < x.need - .05 ? ' Шансов меньше, чем нужно.' : ' На грани.'}</p>`;
+  el.innerHTML = t;
 }
 
 // ---------- Разбор своей раздачи из клуба: вводишь раздачу по шагам, солвер оценивает каждый твой ход ----------
@@ -3401,7 +3435,7 @@ function renderM() {
   for (const l of M.log) { const li = document.createElement('li'); if (typeof l === 'object') { li.textContent = l.t; li.className = l.c; } else li.textContent = l; ol.appendChild(li); }
   ol.scrollTop = ol.scrollHeight;
   $('lvlBox').innerHTML = lvlLever() + `<p class="mut" style="margin:8px 0 0">${['За столом в основном новички: много коллов, мало давления.', 'В основном любители: играют по стратегии, но ошибаются, иногда попадается новичок или сильный.', 'Разношёрстный стол, как в живом клубе: сильные игроки, любители, новички и агрессоры, которые часто повышают и блефуют. Против каждого играй по-своему: новичку не блефуй, у агрессора чаще уравнивай.', 'Все соперники сильные: играют по таблицам позиций и считают шансы.'][MLV]} Кольцо у аватара: золото — сильный, серебро — любитель, бронза — новичок, красное — агрессор.</p>`;
-  mChDraw();
+  mChDraw(); mEqDraw();
 }
 function mSetRaiseLabel() {
   const a = $('amt'), b = $('bR'); if (!a || !b) return;
@@ -3500,7 +3534,7 @@ function start(d) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('setP').hidden) setOpen(false); });
   $('setP').addEventListener('change', e => {
     const id = e.target.id;
-    if (id === 'autoNx') AUTONX = e.target.checked; else if (id === 'autoPk') AUTOPK = e.target.checked; else if (id === 'autoRab') AUTORAB = e.target.checked; else if (id === 'chLive') CHLIVE = e.target.checked; else return;
+    if (id === 'autoNx') AUTONX = e.target.checked; else if (id === 'autoPk') AUTOPK = e.target.checked; else if (id === 'autoRab') AUTORAB = e.target.checked; else if (id === 'chLive') CHLIVE = e.target.checked; else if (id === 'eqLive') { EQLIVE = e.target.checked; if (M) mEqDraw(); } else return;
     prefSave(); render();
   });
   $('shX').addEventListener('click', closeSheet);
@@ -3581,7 +3615,7 @@ if (DOM) {
 } else {
   // режим проверки в node: солвер против солвера
   start({});
-  globalThis.__poker = { mChInfo, mStyles, setMLV: v => { MLV = v; }, chartView, chCalc, handsShort, cellCards, rpView, rpDef, rpStart, rpDo, rpFoldToMe, rpBoard, rpUndo, helloView, get RPX() { return RPX; }, mNew, mStartHand, mAct, mPol, mBotPol, mEq, mPos, setTable, get M() { return M; }, set M(v) { M = v; }, get HIST() { return HIST; }, gridView, drillView, drDeal, drAnswer, ckView, ckNew, ckAnswer, get SH() { return SH; }, pfDeal, pfView, pfAnswer, pfMade, pfFreq, PFS, progView, learnView, lessonView, drWhy, pfWhy, gEqVs, lessonAnswer, LES, pgDrill, pgToday, pgHand, pgFlags, pgStats, pgStreak, get PG() { return PG; }, setPF: v => { PF = { v: 1, fl: v.fl.map(({ b, t, r }) => ({ b, t, r })) }; v.fl.forEach(f => { PFF[f.b] = f; }); }, importData, setSHk: (k, v) => { SH[k] = v; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, Music, exploitAdj, resetProf, resetStats, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
+  globalThis.__poker = { mChInfo, mEqInfo, mStyles, setMLV: v => { MLV = v; }, chartView, chCalc, handsShort, cellCards, rpView, rpDef, rpStart, rpDo, rpFoldToMe, rpBoard, rpUndo, helloView, get RPX() { return RPX; }, mNew, mStartHand, mAct, mPol, mBotPol, mEq, mPos, setTable, get M() { return M; }, set M(v) { M = v; }, get HIST() { return HIST; }, gridView, drillView, drDeal, drAnswer, ckView, ckNew, ckAnswer, get SH() { return SH; }, pfDeal, pfView, pfAnswer, pfMade, pfFreq, PFS, progView, learnView, lessonView, drWhy, pfWhy, gEqVs, lessonAnswer, LES, pgDrill, pgToday, pgHand, pgFlags, pgStats, pgStreak, get PG() { return PG; }, setPF: v => { PF = { v: 1, fl: v.fl.map(({ b, t, r }) => ({ b, t, r })) }; v.fl.forEach(f => { PFF[f.b] = f; }); }, importData, setSHk: (k, v) => { SH[k] = v; }, leaksView, handView, gameSummary, quizView, quizList, qOpts, qMark, botPolicy, Music, exploitAdj, resetProf, resetStats, profView, get PROF() { return PROF; }, setSH: v => { SH = v; }, get S() { return S; }, startHand, act, policy, choose, ev, handName, newGame };
 }
 }
 </script>
